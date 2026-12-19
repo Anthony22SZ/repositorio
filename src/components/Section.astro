@@ -1,0 +1,51 @@
+---
+interface Props {
+  id: string;
+  index: string;
+  kicker: string;
+  title: string;
+  intro?: string;
+}
+const { id, index, kicker, title, intro } = Astro.props;
+---
+
+<section id={id} class="section">
+  <div class="head" data-reveal>
+    <p class="kicker mono">{index} — {kicker}</p>
+    <h2>{title}</h2>
+    {intro && <p class="intro">{intro}</p>}
+  </div>
+  <slot />
+</section>
+
+<style>
+  .section {
+    padding: 72px 0;
+    border-top: 1px solid var(--border-soft);
+    display: flex;
+    flex-direction: column;
+    gap: 36px;
+  }
+  .head {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .kicker {
+    margin: 0;
+    font-size: 14px;
+    color: var(--accent);
+  }
+  h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(30px, 4vw, 44px);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+  .intro {
+    margin: 0;
+    color: var(--muted);
+    max-width: 620px;
+  }
+</style>

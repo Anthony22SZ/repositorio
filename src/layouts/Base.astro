@@ -1,0 +1,72 @@
+---
+import { withBase } from '../lib/url';
+import '@fontsource/inter/400.css';
+import '@fontsource/inter/500.css';
+import '@fontsource/inter/600.css';
+import '@fontsource/jetbrains-mono/400.css';
+import '@fontsource/space-grotesk/500.css';
+import '@fontsource/space-grotesk/700.css';
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+  description: string;
+}
+const { title, description } = Astro.props;
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta name="theme-color" content="#0A1020" />
+    <link rel="icon" type="image/svg+xml" href={withBase('/favicon.svg')} />
+    <!-- Solo con JavaScript se ocultan los elementos que aparecen al hacer scroll;
+         sin JavaScript todo se ve normal. -->
+    <script is:inline>document.documentElement.classList.add('js');</script>
+  </head>
+  <body>
+    <slot />
+    <script>
+      // Aparición al hacer scroll.
+      //  [data-reveal]        → el elemento aparece al entrar en pantalla.
+      //  [data-reveal-group]  → sus hijos aparecen escalonados, uno tras otro.
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const targets: HTMLElement[] = [];
+      document.querySelectorAll<HTMLElement>('[data-reveal]').forEach((el) => targets.push(el));
+      document.querySelectorAll<HTMLElement>('[data-reveal-group]').forEach((group) => {
+        [...group.children].forEach((child, i) => {
+          const el = child as HTMLElement;
+          el.setAttribute('data-reveal', '');
+          el.style.setProperty('--i', String(i));
+          // Tras aparecer, sin retraso: así el efecto al pasar el mouse responde al instante.
+          el.addEventListener('transitionend', () => el.style.setProperty('--i', '0'), { once: true });
+          targets.push(el);
+        });
+      });
+
+      if (reduce || !('IntersectionObserver' in window)) {
+        targets.forEach((el) => el.classList.add('is-visible'));
+      } else {
+        const io = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              if (entry.isIntersecting) {
+                entry.target.classList.add('is-visible');
+                io.unobserve(entry.target);
+              }
+            });
+          },
+          { threshold: 0.12, rootMargin: '0px 0px -8% 0px' },
+        );
+        targets.forEach((el) => io.observe(el));
+      }
+    </script>
+  </body>
+</html>

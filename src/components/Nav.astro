@@ -1,0 +1,160 @@
+---
+interface Props {
+  links: { href: string; label: string }[];
+}
+const { links } = Astro.props;
+---
+
+<nav class="nav" data-nav aria-label="Principal">
+  <div class="container bar">
+    <a href="#inicio" class="brand mono">anthony<span>.dev</span></a>
+    <ul>
+      {
+        links.map((n) => (
+          <li>
+            <a href={n.href} data-nav-link={n.href.slice(1)}>
+              {n.label}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</nav>
+
+<script>
+  const nav = document.querySelector<HTMLElement>('[data-nav]')!;
+  const links = [...nav.querySelectorAll<HTMLAnchorElement>('[data-nav-link]')];
+
+  // Fondo translúcido en cuanto la página deja de estar arriba del todo.
+  const onScroll = () => nav.classList.toggle('scrolled', window.scrollY > 16);
+  onScroll();
+  window.addEventListener('scroll', onScroll, { passive: true });
+
+  // Marca la sección que se está viendo: la última cuyo inicio ya pasó una línea
+  // imaginaria bajo el menú. Si dos secciones están lado a lado, gana la primera.
+  // Al llegar al final de la página se marca la última (Contacto).
+  const sections = links
+    .map((a) => document.getElementById(a.dataset.navLink!))
+    .filter((s): s is HTMLElement => !!s);
+  let ticking = false;
+  const setActive = () => {
+    ticking = false;
+    const line = nav.offsetHeight + window.innerHeight * 0.3;
+    const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+    let active: HTMLElement | undefined;
+    if (atBottom) active = sections[sections.length - 1];
+    else {
+      let bestTop = -Infinity;
+      sections.forEach((s) => {
+        const top = s.getBoundingClientRect().top;
+        if (top <= line && top > bestTop + 1) {
+          bestTop = top;
+          active = s;
+        }
+      });
+    }
+    links.forEach((a) => {
+      if (active && a.dataset.navLink === active.id) a.setAttribute('aria-current', 'true');
+      else a.removeAttribute('aria-current');
+    });
+  };
+  setActive();
+  window.addEventListener(
+    'scroll',
+    () => {
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(setActive);
+      }
+    },
+    { passive: true },
+  );
+  window.addEventListener('resize', setActive);
+</script>
+
+<style>
+  .nav {
+    position: fixed;
+    inset: 0 0 auto 0;
+    z-index: 50;
+    height: var(--nav-h);
+    display: flex;
+    align-items: center;
+    border-bottom: 1px solid transparent;
+    transition:
+      background 0.3s ease,
+      border-color 0.3s ease,
+      backdrop-filter 0.3s ease;
+  }
+  .nav.scrolled {
+    background: rgba(10, 16, 32, 0.72);
+    backdrop-filter: blur(14px) saturate(140%);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    border-bottom-color: var(--border-soft);
+  }
+  .bar {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+  }
+  .brand {
+    font-size: 15px;
+    color: var(--text);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .brand span {
+    color: var(--accent);
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    gap: 6px;
+    font-size: 15px;
+  }
+  ul a {
+    position: relative;
+    display: inline-block;
+    padding: 6px 12px;
+    border-radius: 999px;
+    color: var(--muted);
+    text-decoration: none;
+    transition:
+      color 0.2s,
+      background 0.2s;
+  }
+  ul a:hover {
+    color: var(--text);
+  }
+  ul a[aria-current='true'] {
+    color: var(--text);
+    background: rgba(125, 176, 255, 0.12);
+  }
+
+  @media (max-width: 560px) {
+    .brand {
+      display: none;
+    }
+    .bar {
+      justify-content: center;
+    }
+    ul {
+      gap: 2px;
+      font-size: 14px;
+    }
+    ul a {
+      padding: 6px 10px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .nav,
+    ul a {
+      transition: none;
+    }
+  }
+</style>

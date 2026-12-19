@@ -1,0 +1,121 @@
+---
+import Base from '../layouts/Base.astro';
+import Section from '../components/Section.astro';
+import Hero from '../components/Hero.astro';
+import Nav from '../components/Nav.astro';
+import TechGroupCard from '../components/TechGroupCard.astro';
+import ProjectTimeline from '../components/ProjectTimeline.astro';
+import CertificateCard from '../components/CertificateCard.astro';
+import { profile, contact, stack, tools, projects, certificates } from '../data/portfolio';
+
+const nav = [
+  { href: '#proyectos', label: 'Proyectos' },
+  { href: '#stack', label: 'Tecnologías' },
+  { href: '#certificados', label: 'Certificados' },
+  { href: '#contacto', label: 'Contacto' },
+];
+const year = new Date().getFullYear();
+
+// Orden de las tarjetas de tecnologías en el mosaico. Las columnas se llenan de arriba
+// hacia abajo, así que este orden reparte las alturas para que queden parejas:
+// Frontend + Bases de datos | Backend + IA | Control de versiones.
+const [frontend, backend, databases] = stack;
+const [versioning, ai] = tools;
+const techCards = [frontend, databases, backend, ai, versioning].filter(Boolean);
+---
+
+<Base title={`${profile.name} — Desarrollador web full stack`} description={profile.headline}>
+  <Nav links={nav} />
+  <Hero />
+
+  <div class="container">
+    <main>
+      <Section
+        id="proyectos"
+        index="01"
+        kicker="Experiencia"
+        title="Proyectos desarrollados"
+        intro="Ordenados del primero al más reciente. Elige uno en la línea de tiempo para ver su detalle y capturas."
+      >
+        <ProjectTimeline projects={projects} />
+      </Section>
+
+      <div class="split">
+        <Section id="stack" index="02" kicker="Stack" title="Tecnologías y herramientas">
+          <div class="grid grid-tech" data-reveal-group>
+            {techCards.map((g) => <TechGroupCard group={g} />)}
+          </div>
+        </Section>
+
+        <Section id="certificados" index="03" kicker="Formación" title="Certificados">
+          <div class="grid grid-certs" data-reveal-group>
+            {certificates.map((c) => <CertificateCard cert={c} />)}
+          </div>
+        </Section>
+      </div>
+
+      <Section
+        id="contacto"
+        index="04"
+        kicker="Contacto"
+        title="¿Trabajamos juntos?"
+        intro={profile.availability}
+      >
+        <div class="contact" data-reveal-group>
+          {contact.map((c) => <a class="btn btn-ghost mono" href={c.href}>{c.label}</a>)}
+        </div>
+      </Section>
+    </main>
+
+    <footer class="footer">© {year} {profile.fullName}</footer>
+  </div>
+</Base>
+
+<style>
+  .grid {
+    display: grid;
+    gap: 20px;
+  }
+  /* Tecnologías (izquierda) y Certificados (derecha) lado a lado en pantallas anchas. */
+  .split {
+    display: grid;
+    column-gap: clamp(32px, 4vw, 64px);
+  }
+  @media (min-width: 1100px) {
+    .split {
+      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+      align-items: start;
+    }
+  }
+  /* Mosaico tipo collage: las tarjetas se apilan en columnas según su altura,
+     sin dejar huecos. El número de columnas se ajusta solo al ancho disponible. */
+  .grid-tech {
+    display: block;
+    columns: 300px;
+    column-gap: 20px;
+  }
+  .grid-tech > :global(*) {
+    break-inside: avoid;
+    margin-bottom: 20px;
+  }
+  .grid-certs {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  }
+
+  .contact {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .contact .btn {
+    font-size: 15px;
+    padding: 0 22px;
+  }
+
+  .footer {
+    padding: 28px 0 40px;
+    border-top: 1px solid var(--border-soft);
+    font-size: 14px;
+    color: var(--faint);
+  }
+</style>

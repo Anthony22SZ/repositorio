@@ -1,0 +1,434 @@
+---
+import ProjectCard from './ProjectCard.astro';
+import { projectKinds, type Project } from '../data/portfolio';
+
+interface Props {
+  projects: Project[];
+}
+const { projects } = Astro.props;
+// El recorrido automático empieza en el primer proyecto (el más antiguo).
+const initial = 0;
+// Tiempo que se muestra cada proyecto antes de pasar al siguiente, en milisegundos.
+const INTERVAL = 10000;
+---
+
+<div class="timeline" data-reveal data-timeline data-initial={initial} style={`--dur:${INTERVAL}ms`}>
+  <div class="track-wrap">
+    <ol class="track" role="tablist" aria-label="Proyectos en orden cronológico">
+      {
+        projects.map((p, i) => {
+          const kind = projectKinds[p.kind];
+          return (
+            <li class="step" role="presentation">
+              <button
+                type="button"
+                role="tab"
+                id={`tab-${i}`}
+                class="node"
+                aria-controls={`panel-${i}`}
+                aria-selected={i === initial ? 'true' : 'false'}
+                tabindex={i === initial ? 0 : -1}
+                data-index={i}
+                style={`--kind:${kind.fg}`}
+              >
+                <span class="dot" aria-hidden="true" />
+                <span class="when mono">{p.period ?? String(i + 1).padStart(2, '0')}</span>
+                <span class="name">{p.short}</span>
+                <span class="tag">{kind.label}</span>
+                <span class="progress" aria-hidden="true"><span class="bar" /></span>
+              </button>
+            </li>
+          );
+        })
+      }
+    </ol>
+  </div>
+
+  <div class="controls">
+    <button type="button" class="ctrl" data-step="-1" aria-label="Proyecto anterior">← Anterior</button>
+    <span class="pos mono" data-pos aria-live="off"></span>
+    <button type="button" class="ctrl" data-step="1" aria-label="Proyecto siguiente">Siguiente →</button>
+  </div>
+
+  <div class="panels" data-panels>
+  {
+    projects.map((p, i) => (
+      <div
+        class="panel"
+        role="tabpanel"
+        id={`panel-${i}`}
+        aria-labelledby={`tab-${i}`}
+        data-panel={i}
+        hidden={i !== initial}
+      >
+        <ProjectCard project={p} number={i + 1} wide />
+      </div>
+    ))
+  }
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-timeline]').forEach((root) => {
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    const panels = [...root.querySelectorAll<HTMLElement>('[data-panel]')];
+    const bars = tabs.map((t) => t.querySelector<HTMLElement>('.bar')!);
+    const box = root.querySelector<HTMLElement>('[data-panels]')!;
+    const pos = root.querySelector<HTMLElement>('[data-pos]')!;
+    const prev = root.querySelector<HTMLButtonElement>('[data-step="-1"]')!;
+    const next = root.querySelector<HTMLButtonElement>('[data-step="1"]')!;
+    const wrap = root.querySelector<HTMLElement>('.track-wrap')!;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let current = Number(root.dataset.initial ?? 0);
+
+    // ── Recorrido automático ──────────────────────────────────
+    // Avanza solo mientras no haya ningún motivo de pausa.
+    const reasons = new Set<string>();
+    // Quien pide menos movimiento en su sistema no recibe el avance automático.
+    if (reduceMotion) reasons.add('reduced');
+    const update = () => root.classList.toggle('paused', reasons.size > 0);
+    const pause = (r: string) => (reasons.add(r), update());
+    const resume = (r: string) => (reasons.delete(r), update());
+
+    const restartBar = () => {
+      bars.forEach((b) => b.classList.remove('run'));
+      void bars[current].offsetWidth;
+      bars[current].classList.add('run');
+    };
+    // Al llenarse la barra pasa al siguiente; después del último vuelve al primero.
+    bars.forEach((b) => b.addEventListener('animationend', () => select((current + 1) % tabs.length)));
+
+    // ── Transición entre proyectos ───────────────────────────
+    // Fundido cruzado: el proyecto saliente y el entrante se superponen en la misma
+    // celda mientras uno se desvanece y el otro aparece, y la altura se ajusta
+    // gradualmente. Así nunca queda un instante vacío.
+    const DURATION = 600;
+    let cleanup: number | undefined;
+
+    // Carga las capturas de un proyecto antes de mostrarlo (por defecto son "lazy").
+    const preload = (panel: HTMLElement | undefined) => {
+      panel?.querySelectorAll<HTMLImageElement>('img').forEach((img) => (img.loading = 'eager'));
+    };
+    // Espera a que la portada esté lista para pintarse, como máximo 400 ms.
+    const ready = (panel: HTMLElement) => {
+      const cover = panel.querySelector<HTMLImageElement>('img.shot');
+      if (!cover || (cover.complete && cover.naturalWidth)) return Promise.resolve();
+      return Promise.race([cover.decode().catch(() => {}), new Promise((r) => setTimeout(r, 400))]);
+    };
+
+    const finish = (to: number) => {
+      window.clearTimeout(cleanup);
+      panels.forEach((p, k) => {
+        p.hidden = k !== to;
+        p.classList.remove('leaving', 'entering');
+      });
+      box.style.height = '';
+    };
+
+    let token = 0;
+    const swapPanels = async (from: number, to: number, animate: boolean) => {
+      const mine = ++token;
+      preload(panels[to]);
+      preload(panels[(to + 1) % panels.length]); // el siguiente, mientras se ve este
+      if (!animate || from === to) return finish(to);
+
+      const outgoing = panels[from];
+      const incoming = panels[to];
+      // Si había una transición a medias, se cierra antes de empezar otra.
+      panels.forEach((p) => {
+        if (p !== outgoing) p.hidden = true;
+        p.classList.remove('leaving', 'entering');
+      });
+      outgoing.hidden = false;
+
+      await ready(incoming);
+      if (mine !== token) return; // llegó otro cambio mientras cargaba
+
+      box.style.height = `${box.offsetHeight}px`;
+      incoming.hidden = false;
+      outgoing.classList.add('leaving');
+      incoming.classList.add('entering');
+      // Fuerza el estado inicial antes de animar hacia la nueva altura.
+      void box.offsetHeight;
+      box.style.height = `${incoming.offsetHeight}px`;
+      cleanup = window.setTimeout(() => {
+        if (mine === token) finish(to);
+      }, DURATION + 50);
+    };
+
+    const centerTab = (smooth: boolean) => {
+      // Desplaza solo la línea de tiempo, nunca la página.
+      const t = tabs[current].getBoundingClientRect();
+      const w = wrap.getBoundingClientRect();
+      const left = wrap.scrollLeft + (t.left - w.left) - (w.width - t.width) / 2;
+      wrap.scrollTo({ left, behavior: smooth ? 'smooth' : 'auto' });
+    };
+
+    const select = (i: number, focus = false, animate = true) => {
+      const from = current;
+      current = Math.max(0, Math.min(tabs.length - 1, i));
+      tabs.forEach((t, k) => {
+        const on = k === current;
+        t.setAttribute('aria-selected', String(on));
+        t.tabIndex = on ? 0 : -1;
+        t.classList.toggle('past', k < current);
+      });
+      swapPanels(from, current, animate && !reduceMotion);
+      pos.textContent = `${current + 1} de ${tabs.length}`;
+      prev.disabled = current === 0;
+      next.disabled = current === tabs.length - 1;
+      restartBar();
+      centerTab(animate && !reduceMotion);
+      if (focus) tabs[current].focus({ preventScroll: true });
+    };
+
+    // Elegir un proyecto a mano lo muestra y reinicia el conteo desde ahí.
+    tabs.forEach((t, k) => t.addEventListener('click', () => select(k)));
+    prev.addEventListener('click', () => select(current - 1));
+    next.addEventListener('click', () => select(current + 1));
+    root.querySelector('[role="tablist"]')!.addEventListener('keydown', (e) => {
+      const ev = e as KeyboardEvent;
+      const map: Record<string, number> = {
+        ArrowRight: current + 1,
+        ArrowLeft: current - 1,
+        Home: 0,
+        End: tabs.length - 1,
+      };
+      if (ev.key in map) {
+        ev.preventDefault();
+        select(map[ev.key], true);
+      }
+    });
+
+    // Pausas temporales: mouse o foco sobre el proyecto (alguien está leyendo),
+    // galería abierta, sección fuera de pantalla o pestaña del navegador oculta.
+    panels.forEach((panel) => {
+      panel.addEventListener('pointerenter', (e) => {
+        if ((e as PointerEvent).pointerType === 'mouse') pause('hover');
+      });
+      panel.addEventListener('pointerleave', () => resume('hover'));
+      panel.addEventListener('focusin', () => pause('focus'));
+      panel.addEventListener('focusout', (e) => {
+        if (!panel.contains((e as FocusEvent).relatedTarget as Node)) resume('focus');
+      });
+    });
+    root.querySelectorAll('dialog').forEach((d) => {
+      new MutationObserver(() => (d.open ? pause('dialog') : resume('dialog'))).observe(d, {
+        attributes: true,
+        attributeFilter: ['open'],
+      });
+    });
+    new IntersectionObserver(([entry]) => (entry.isIntersecting ? resume('offscreen') : pause('offscreen')), {
+      threshold: 0.3,
+    }).observe(root);
+    document.addEventListener('visibilitychange', () => (document.hidden ? pause('tab') : resume('tab')));
+
+    // Las capturas del inicio abren su proyecto aquí.
+    document.addEventListener('timeline:select', (e) => select((e as CustomEvent<number>).detail, false, false));
+
+    pause('offscreen'); // arranca cuando la sección entra en pantalla
+    select(current, false, false);
+    window.addEventListener('resize', () => centerTab(false));
+  });
+</script>
+
+<style>
+  .timeline {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .track-wrap {
+    overflow-x: auto;
+    scrollbar-width: thin;
+    padding-bottom: 4px;
+  }
+  .track {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(160px, 1fr);
+    min-width: 100%;
+  }
+  .step {
+    position: relative;
+  }
+  /* Línea que une los puntos. */
+  .step::before {
+    content: '';
+    position: absolute;
+    top: 21px;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: var(--border-strong);
+  }
+  .step:first-child::before {
+    left: 50%;
+  }
+  .step:last-child::before {
+    right: 50%;
+  }
+  .node {
+    position: relative;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 12px 10px 14px;
+    border: 0;
+    border-radius: 12px;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    text-align: center;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+  .node:hover {
+    background: var(--surface);
+    color: var(--text);
+  }
+  .dot {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 2px solid var(--border-strong);
+    background: var(--bg);
+    margin-bottom: 6px;
+    transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+  }
+  .node.past .dot {
+    border-color: var(--kind);
+    background: color-mix(in srgb, var(--kind) 35%, var(--bg));
+  }
+  .node[aria-selected='true'] {
+    background: var(--surface);
+    color: var(--text);
+  }
+  .node[aria-selected='true'] .dot {
+    border-color: var(--kind);
+    background: var(--kind);
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--kind) 25%, transparent);
+  }
+  .when {
+    font-size: 12px;
+    color: var(--faint);
+  }
+  .name {
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: 16px;
+    line-height: 1.25;
+  }
+  .tag {
+    font-size: 12px;
+    color: var(--kind);
+  }
+  .progress {
+    width: 60%;
+    height: 3px;
+    margin-top: 8px;
+    border-radius: 999px;
+    background: var(--border-strong);
+    overflow: hidden;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .node[aria-selected='true'] .progress {
+    opacity: 1;
+  }
+  .bar {
+    display: block;
+    height: 100%;
+    background: var(--kind);
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+  .bar.run {
+    animation: fill var(--dur) linear forwards;
+  }
+  .timeline.paused .bar.run {
+    animation-play-state: paused;
+  }
+  @keyframes fill {
+    to {
+      transform: scaleX(1);
+    }
+  }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .ctrl {
+    min-height: 44px;
+    padding: 0 18px;
+    border-radius: 10px;
+    border: 1px solid var(--border-strong);
+    background: none;
+    color: var(--text);
+    font: inherit;
+    font-size: 15px;
+    cursor: pointer;
+  }
+  .ctrl:hover:not(:disabled) {
+    border-color: var(--accent);
+  }
+  .ctrl:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+  .pos {
+    font-size: 13px;
+    color: var(--faint);
+  }
+
+  /* Transición entre proyectos: los dos paneles comparten la misma celda
+     durante el cambio y se funden uno sobre el otro. */
+  .panels {
+    display: grid;
+    /* clip (no hidden) para no romper la galería fija con position: sticky */
+    overflow: clip;
+    overflow-clip-margin: 24px;
+    transition: height 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .panel {
+    grid-area: 1 / 1;
+    align-self: start;
+    min-width: 0;
+  }
+  .panel.leaving {
+    pointer-events: none;
+    animation: panel-out 0.6s cubic-bezier(0.4, 0, 0.2, 1) both;
+  }
+  .panel.entering {
+    animation: panel-in 0.6s cubic-bezier(0.4, 0, 0.2, 1) both;
+  }
+  @keyframes panel-out {
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes panel-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .node,
+    .dot,
+    .panels {
+      transition: none;
+    }
+    .panel.leaving,
+    .panel.entering {
+      animation: none;
+    }
+  }
+</style>

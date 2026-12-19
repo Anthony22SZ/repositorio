@@ -1,0 +1,408 @@
+---
+import { withBase } from '../lib/url';
+import { profile, stats, heroShots, projects } from '../data/portfolio';
+
+// Índice de cada captura dentro de la línea de tiempo, para abrir ese proyecto al hacer clic.
+const shots = heroShots.map((s) => ({
+  ...s,
+  index: projects.findIndex((p) => p.short === s.project),
+}));
+---
+
+<header id="inicio" class="hero">
+  <div class="bg" aria-hidden="true">
+    <span class="glow glow-a"></span>
+    <span class="glow glow-b"></span>
+    <span class="glow glow-c"></span>
+    <span class="streak s1"></span>
+    <span class="streak s2"></span>
+    <span class="streak s3"></span>
+  </div>
+
+  <div class="container inner">
+    <div class="copy">
+      <p class="loc mono reveal" style="--d:0">// {profile.location}</p>
+      <h1 class="reveal" style="--d:1">{profile.name}</h1>
+      <p class="headline reveal" style="--d:2">{profile.headline}</p>
+      <p class="summary reveal" style="--d:3">{profile.summary}</p>
+      <div class="actions reveal" style="--d:4">
+        <a href="#proyectos" class="btn btn-primary">Ver proyectos</a>
+        <a href="#contacto" class="btn btn-ghost">Contactarme</a>
+      </div>
+    </div>
+
+    <div class="collage" data-collage>
+      {
+        shots.map((s, i) => (
+          <a
+            href="#proyectos"
+            class={`win w${i}`}
+            data-select-project={s.index}
+            data-depth={[0.06, 0.12, 0.03][i] ?? 0.05}
+            aria-label={`Ver el proyecto ${s.project}`}
+          >
+            <span class="win-bar" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+              <span class="win-title mono">{s.project}</span>
+            </span>
+            <img src={withBase(s.src)} alt="" loading={i === 0 ? 'eager' : 'lazy'} />
+          </a>
+        ))
+      }
+    </div>
+  </div>
+
+  <div class="container">
+    <dl class="stats reveal" style="--d:5">
+      {
+        stats.map((s) => (
+          <div class="stat">
+            <dt class="mono">{s.value}</dt>
+            <dd>{s.label}</dd>
+          </div>
+        ))
+      }
+    </dl>
+  </div>
+</header>
+
+<script>
+  const collage = document.querySelector<HTMLElement>('[data-collage]');
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Clic en una captura: abre ese proyecto en la línea de tiempo.
+  document.querySelectorAll<HTMLAnchorElement>('[data-select-project]').forEach((a) =>
+    a.addEventListener('click', () => {
+      const index = Number(a.dataset.selectProject);
+      if (index >= 0) document.dispatchEvent(new CustomEvent('timeline:select', { detail: index }));
+    }),
+  );
+
+  // Paralaje: cada ventana se desplaza a distinta velocidad al hacer scroll.
+  if (collage && !reduce) {
+    const wins = [...collage.querySelectorAll<HTMLElement>('.win')];
+    let ticking = false;
+    const apply = () => {
+      const y = Math.min(window.scrollY, window.innerHeight);
+      wins.forEach((w) => w.style.setProperty('--py', `${-y * Number(w.dataset.depth)}px`));
+      ticking = false;
+    };
+    window.addEventListener(
+      'scroll',
+      () => {
+        if (!ticking) {
+          ticking = true;
+          requestAnimationFrame(apply);
+        }
+      },
+      { passive: true },
+    );
+  }
+</script>
+
+<style>
+  .hero {
+    position: relative;
+    overflow: clip;
+    padding: 0 0 clamp(48px, 6vw, 72px);
+    isolation: isolate;
+  }
+
+  /* ── Fondo: brillos difusos y franjas diagonales ───────────── */
+  .bg {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+  }
+  .glow {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(90px);
+    will-change: transform;
+  }
+  .glow-a {
+    width: 620px;
+    height: 620px;
+    right: -120px;
+    top: -180px;
+    background: #1f4fd1;
+    opacity: 0.32;
+    animation: drift-a 22s ease-in-out infinite alternate;
+  }
+  .glow-b {
+    width: 420px;
+    height: 420px;
+    left: 30%;
+    top: 40%;
+    background: #3b7bff;
+    opacity: 0.14;
+    animation: drift-b 26s ease-in-out infinite alternate;
+  }
+  .glow-c {
+    width: 300px;
+    height: 300px;
+    right: 18%;
+    bottom: -60px;
+    background: #f2b632;
+    opacity: 0.1;
+    animation: drift-c 30s ease-in-out infinite alternate;
+  }
+  @keyframes drift-a {
+    to {
+      transform: translate(-80px, 60px) scale(1.08);
+    }
+  }
+  @keyframes drift-b {
+    to {
+      transform: translate(70px, -50px) scale(0.92);
+    }
+  }
+  @keyframes drift-c {
+    to {
+      transform: translate(-60px, -40px) scale(1.12);
+    }
+  }
+  .streak {
+    position: absolute;
+    height: 2px;
+    border-radius: 2px;
+    transform: rotate(-32deg);
+    transform-origin: left center;
+    background: linear-gradient(90deg, transparent, #f2c94c, transparent);
+    opacity: 0.18;
+  }
+  .s1 {
+    width: 420px;
+    right: -60px;
+    top: 120px;
+  }
+  .s2 {
+    width: 260px;
+    right: 120px;
+    top: 210px;
+    opacity: 0.1;
+  }
+  .s3 {
+    width: 520px;
+    left: -140px;
+    bottom: 90px;
+    opacity: 0.08;
+    background: linear-gradient(90deg, transparent, #7db0ff, transparent);
+  }
+  /* Funde el fondo con el resto de la página. */
+  .hero::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 160px;
+    background: linear-gradient(to bottom, transparent, var(--bg));
+    z-index: -1;
+  }
+
+  /* ── Contenido ─────────────────────────────────────────────── */
+  .inner {
+    display: grid;
+    gap: 48px;
+    align-items: center;
+    /* deja espacio para el menú fijo */
+    padding-top: calc(var(--nav-h) + clamp(40px, 6vw, 80px));
+  }
+  @media (min-width: 1000px) {
+    .inner {
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    }
+  }
+  .copy {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  .loc {
+    margin: 0;
+    font-size: 14px;
+    color: var(--accent);
+    letter-spacing: 0.04em;
+  }
+  h1 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(44px, 6.4vw, 84px);
+    line-height: 1.02;
+    letter-spacing: -0.03em;
+  }
+  .headline {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(21px, 2.2vw, 28px);
+    line-height: 1.3;
+    color: var(--text-2);
+  }
+  .summary {
+    margin: 0;
+    font-size: 17px;
+    color: var(--muted);
+    max-width: 620px;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-top: 4px;
+  }
+
+  /* ── Capturas en ventanas de navegador ─────────────────────── */
+  .collage {
+    position: relative;
+    height: clamp(280px, 38vw, 460px);
+    perspective: 1600px;
+  }
+  .win {
+    --py: 0px;
+    position: absolute;
+    display: block;
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    box-shadow:
+      0 30px 60px -20px rgba(0, 0, 0, 0.7),
+      0 0 0 1px rgba(125, 176, 255, 0.05);
+    text-decoration: none;
+    transition:
+      transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 0.3s,
+      border-color 0.3s;
+    animation: win-in 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .win img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9.4;
+    object-fit: cover;
+    object-position: top left;
+  }
+  .win-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 26px;
+    padding: 0 10px;
+    background: #0d1628;
+    border-bottom: 1px solid var(--border);
+  }
+  .win-bar i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #2b3b60;
+  }
+  .win-title {
+    margin-left: 8px;
+    font-size: 11px;
+    color: var(--faint);
+    white-space: nowrap;
+  }
+  .w0 {
+    width: 78%;
+    left: 0;
+    top: 6%;
+    z-index: 2;
+    transform: translateY(var(--py)) rotateY(10deg) rotateX(4deg) rotateZ(-2deg);
+    animation-delay: 0.25s;
+  }
+  .w1 {
+    width: 62%;
+    right: 0;
+    top: 34%;
+    z-index: 3;
+    transform: translateY(var(--py)) rotateY(-8deg) rotateX(3deg) rotateZ(2deg);
+    animation-delay: 0.4s;
+  }
+  .w2 {
+    width: 55%;
+    right: 6%;
+    top: -4%;
+    z-index: 1;
+    opacity: 0.85;
+    transform: translateY(var(--py)) rotateY(-6deg) rotateZ(3deg) scale(0.95);
+    animation-delay: 0.1s;
+  }
+  .win:hover,
+  .win:focus-visible {
+    z-index: 4;
+    opacity: 1;
+    border-color: var(--accent);
+    transform: translateY(calc(var(--py) - 8px)) rotateY(0deg) rotateX(0deg) rotateZ(0deg) scale(1.03);
+    box-shadow: 0 40px 80px -20px rgba(0, 0, 0, 0.8);
+  }
+  .win:hover .win-title {
+    color: var(--accent);
+  }
+  @keyframes win-in {
+    from {
+      opacity: 0;
+      translate: 0 40px;
+    }
+  }
+
+  /* ── Cifras ────────────────────────────────────────────────── */
+  .stats {
+    margin: clamp(40px, 6vw, 72px) 0 0;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: rgba(16, 26, 46, 0.6);
+    backdrop-filter: blur(8px);
+    overflow: hidden;
+  }
+  @media (min-width: 860px) {
+    .stats {
+      grid-template-columns: repeat(4, 1fr);
+    }
+  }
+  .stat {
+    padding: clamp(16px, 2.4vw, 22px) clamp(16px, 2.4vw, 24px);
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    margin: 0 -1px -1px 0;
+  }
+  .stat dt {
+    font-size: clamp(26px, 3vw, 34px);
+    font-weight: 500;
+    color: var(--text);
+    line-height: 1.1;
+  }
+  .stat dd {
+    margin: 6px 0 0;
+    font-size: 14px;
+    color: var(--muted);
+  }
+
+  /* ── Entrada escalonada del texto ──────────────────────────── */
+  .reveal {
+    animation: rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--d) * 90ms);
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .glow,
+    .reveal,
+    .win {
+      animation: none;
+    }
+    .win {
+      transition: none;
+    }
+  }
+</style>
