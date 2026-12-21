@@ -11,6 +11,7 @@ export const profile = {
   location: 'Tegucigalpa, Honduras',
   headline:
     'Desarrollador web full stack. Construyo sistemas de gestión para empresas e instituciones, del modelo de datos a la interfaz.',
+  /** Parte del titular que se resalta en naranja (debe aparecer tal cual en `headline`). */
   summary:
     'Egresado de Informática Administrativa (UNAH). Práctica profesional en la DEGT-UNAH, donde coordiné equipos de desarrollo de sistemas académicos y administrativos para la universidad.',
   availability:
@@ -24,10 +25,19 @@ export const extraStats = [
   { value: '2023', label: 'año en que empecé a desarrollar sistemas' },
 ];
 
+// CV descargable: coloca el PDF en esta ruta dentro de /public.
+// Mientras el archivo no exista, el botón aparece como "CV próximamente".
+export const cv = {
+  file: '/cv/Anthony-Sanchez-CV.pdf',
+  initials: 'AS',
+  role: 'Desarrollador web full stack',
+};
+
+// Aparecen como respuesta del comando "contacto --listar" en la terminal de Contacto.
 export const contact = [
-  { label: '[TU CORREO]', href: 'mailto:[TU CORREO]' },
-  { label: 'github.com/[TU USUARIO]', href: 'https://github.com/[TU USUARIO]' },
-  { label: 'linkedin.com/in/[TU PERFIL]', href: 'https://linkedin.com/in/[TU PERFIL]' },
+  { name: 'correo', label: '[TU CORREO]', href: 'mailto:[TU CORREO]' },
+  { name: 'github', label: 'github.com/[TU USUARIO]', href: 'https://github.com/[TU USUARIO]' },
+  { name: 'linkedin', label: 'linkedin.com/in/[TU PERFIL]', href: 'https://linkedin.com/in/[TU PERFIL]' },
 ];
 
 export type Tech = { name: string; icon: string; note?: string };
@@ -82,10 +92,19 @@ export const tools: TechGroup[] = [
 
 // Tipos de proyecto: definen el color de la etiqueta.
 export const projectKinds = {
-  practica: { label: 'Práctica DEGT-UNAH', bg: '#1E2A3A', fg: '#A9CBF2' },
-  encargo: { label: 'Proyecto por encargo', bg: '#352A1C', fg: '#F2C894' },
-  academico: { label: 'Proyecto académico', bg: '#2E2238', fg: '#D7B8F2' },
-  qa: { label: 'Aseguramiento de calidad', bg: '#13283A', fg: '#9FD8E8' },
+  practica: { label: 'Práctica DEGT-UNAH', bg: 'rgba(141, 154, 172, 0.16)', fg: '#C3CCD8' },
+  encargo: { label: 'Proyecto por encargo', bg: 'rgba(255, 138, 61, 0.14)', fg: '#F2C894' },
+  academico: { label: 'Proyecto académico', bg: 'rgba(255, 184, 92, 0.12)', fg: '#F5CF9E' },
+  qa: { label: 'Aseguramiento de calidad', bg: 'rgba(236, 236, 236, 0.08)', fg: '#D3D6DA' },
+} as const;
+
+// Rango de cada proyecto como "misión": de C (primeras misiones) a S (máxima
+// complejidad y responsabilidad). Cambia el rango de un proyecto en su campo `rank`.
+export const missionRanks = {
+  S: { label: 'Rango S', meaning: 'Máxima complejidad y responsabilidad', color: '#FF8A3D' },
+  A: { label: 'Rango A', meaning: 'Alta complejidad', color: '#FFB85C' },
+  B: { label: 'Rango B', meaning: 'Complejidad media', color: '#9AA8BB' },
+  C: { label: 'Rango C', meaning: 'Primeras misiones', color: '#C4CAD2' },
 } as const;
 
 export type Project = {
@@ -95,6 +114,10 @@ export type Project = {
   /** Período o año, p. ej. '2024' o 'Ene – Jun 2025'. Se muestra en la línea de tiempo. */
   period?: string;
   kind: keyof typeof projectKinds;
+  /** Rango de la misión (ver `missionRanks`). */
+  rank: keyof typeof missionRanks;
+  /** true si el proyecto sigue en desarrollo: se marca como "Misión en curso". */
+  ongoing?: boolean;
   role: string;
   description: string;
   /**
@@ -116,16 +139,25 @@ export const projects: Project[] = [
     title: 'Sistema de gestión empresarial — Danielas Leather',
     short: 'Danielas Leather',
     period: '2023',
+    rank: 'C',
     kind: 'academico',
     role: 'Coordinador del equipo de desarrollo',
     description:
       'Sistema integral para la empresa Danielas Leather que centraliza la operación del negocio en siete módulos:',
     modules: ['Inventario', 'Personal', 'Clientes', 'Proveedores', 'Ventas', 'Compras', 'Facturación'],
+    images: [
+      { src: '/projects/danielas/01-inventario-productos.jpg', caption: 'Inventario de productos por sucursal, con filtros y reportes' },
+      { src: '/projects/danielas/02-salida-material.jpg', caption: 'Registro de salida de material del inventario' },
+      { src: '/projects/danielas/03-nuevo-cai.jpg', caption: 'Configuración de CAI para facturación, con validación del código' },
+      { src: '/projects/danielas/04-crear-proveedor.jpg', caption: 'Alta de proveedores (datos personales ocultos)' },
+    ],
+    tech: ['Laravel', 'Node.js', 'MySQL'],
   },
   {
     title: 'Sistema de Ambassadors for Christ',
     short: 'Ambassadors for Christ',
     period: '2024',
+    rank: 'C',
     kind: 'qa',
     role: 'QA, pruebas y control de calidad',
     description:
@@ -135,6 +167,7 @@ export const projects: Project[] = [
     title: 'Sistema de gestión académica de pregrado',
     short: 'Pregrado UNAH',
     period: '2026',
+    rank: 'A',
     kind: 'practica',
     role: 'Coordinador del equipo de desarrollo · Frontend',
     description:
@@ -157,6 +190,7 @@ export const projects: Project[] = [
     title: 'Sistema de gestión académica de postgrado',
     short: 'Postgrado UNAH',
     period: '2026',
+    rank: 'A',
     kind: 'practica',
     role: 'Coordinador del equipo de desarrollo · Frontend',
     description:
@@ -180,6 +214,7 @@ export const projects: Project[] = [
     title: 'Sistema de evaluación de personal',
     short: 'Evaluación de personal',
     period: '2026',
+    rank: 'B',
     kind: 'practica',
     role: 'Coordinador del equipo de desarrollo · Frontend',
     description:
@@ -200,6 +235,8 @@ export const projects: Project[] = [
     title: 'Seguimiento de certificados de transporte — IAGSA',
     short: 'IAGSA',
     period: '2026',
+    rank: 'S',
+    ongoing: true,
     kind: 'encargo',
     role: 'Desarrollo individual, de principio a fin',
     description:
@@ -256,4 +293,5 @@ export const heroShots = [
   { project: 'Pregrado UNAH', src: '/projects/pregrado/02-dashboard.jpg' },
   { project: 'IAGSA', src: '/projects/iagsa/02-certificados.jpg' },
   { project: 'Postgrado UNAH', src: '/projects/postgrado/01-inicio.jpg' },
+  { project: 'Danielas Leather', src: '/projects/danielas/01-inventario-productos.jpg' },
 ];

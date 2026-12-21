@@ -1,0 +1,288 @@
+---
+/*
+ * Terminal de contacto.
+ * Basada en el componente de terminal de Uiverse.io por mrhyddenn (licencia MIT),
+ * adaptada a la paleta del sitio y con comandos que se escriben solos.
+ */
+interface Line {
+  /** Comando que se "escribe" después del prompt. */
+  cmd: string;
+  /** Respuesta del comando: texto simple o enlaces. */
+  out?: { label?: string; text: string; href?: string }[];
+}
+interface Props {
+  user?: string;
+  host?: string;
+  lines: Line[];
+}
+const { user = 'anthony', host = 'portafolio', lines } = Astro.props;
+---
+
+<div class="terminal" data-terminal>
+  <div class="terminal_toolbar">
+    <div class="butt" aria-hidden="true">
+      <span class="term-btn term-btn-color"></span>
+      <span class="term-btn"></span>
+      <span class="term-btn"></span>
+    </div>
+    <p class="user">{user}@{host}: ~</p>
+  </div>
+  <div class="terminal_body">
+    {
+      lines.map((line) => (
+        <div class="block">
+          <p class="terminal_promt">
+            <span class="terminal_user">{user}@{host}:</span>
+            <span class="terminal_location">~</span>
+            <span class="terminal_bling">$</span>
+            <span class="cmd" data-cmd={line.cmd}>
+              {line.cmd}
+            </span>
+          </p>
+          {line.out && (
+            <ul class="out">
+              {line.out.map((o) => (
+                <li>
+                  {o.label && <span class="label">{o.label}</span>}
+                  {o.href ? (
+                    <a href={o.href} target={o.href.startsWith('http') ? '_blank' : undefined} rel="noopener">
+                      {o.text}
+                    </a>
+                  ) : (
+                    <span>{o.text}</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      ))
+    }
+    <p class="terminal_promt last">
+      <span class="terminal_user">{user}@{host}:</span>
+      <span class="terminal_location">~</span>
+      <span class="terminal_bling">$</span>
+      <span class="terminal_cursor" aria-hidden="true"></span>
+    </p>
+  </div>
+</div>
+
+<script>
+  // Escribe cada comando letra por letra cuando la terminal entra en pantalla,
+  // y muestra su respuesta al terminar. Sin JavaScript (o con movimiento reducido)
+  // todo el texto ya está visible desde el inicio.
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.querySelectorAll<HTMLElement>('[data-terminal]').forEach((term) => {
+    if (reduce) return;
+    const blocks = [...term.querySelectorAll<HTMLElement>('.block')];
+    const last = term.querySelector<HTMLElement>('.last')!;
+    const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+    // Estado inicial: todo oculto salvo el primer prompt vacío.
+    blocks.forEach((b, i) => {
+      b.querySelector<HTMLElement>('.cmd')!.textContent = '';
+      b.querySelector<HTMLElement>('.out')?.classList.add('hidden');
+      if (i > 0) b.classList.add('hidden');
+    });
+    last.classList.add('hidden');
+    blocks[0]?.classList.add('typing');
+
+    const run = async () => {
+      for (const b of blocks) {
+        b.classList.remove('hidden');
+        b.classList.add('typing');
+        const cmd = b.querySelector<HTMLElement>('.cmd')!;
+        const text = cmd.dataset.cmd ?? '';
+        await sleep(350);
+        for (const ch of text) {
+          cmd.textContent += ch;
+          await sleep(45 + Math.random() * 55);
+        }
+        b.classList.remove('typing');
+        await sleep(250);
+        const out = b.querySelector<HTMLElement>('.out');
+        if (out) {
+          for (const li of [...out.children] as HTMLElement[]) li.classList.add('pending');
+          out.classList.remove('hidden');
+          for (const li of [...out.children] as HTMLElement[]) {
+            li.classList.remove('pending');
+            await sleep(110);
+          }
+        }
+        await sleep(300);
+      }
+      last.classList.remove('hidden');
+    };
+
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (e.isIntersecting) {
+          io.disconnect();
+          run();
+        }
+      },
+      { threshold: 0.4 },
+    );
+    io.observe(term);
+  });
+</script>
+
+<style>
+  /* Nombres propios (terminal, term-btn) para no chocar con .container y .btn del sitio */
+  .terminal {
+    width: 100%;
+    max-width: 760px;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow:
+      0 30px 60px -24px rgba(0, 0, 0, 0.8),
+      0 0 0 1px var(--border-strong);
+  }
+
+  /* ── Barra de la ventana (del original, en tonos carbón) ───── */
+  .terminal_toolbar {
+    display: flex;
+    height: 34px;
+    align-items: center;
+    padding: 0 12px;
+    background: linear-gradient(#3a3a3e 0%, #2b2b2f 100%);
+    border-bottom: 1px solid #1c1c1f;
+  }
+  .butt {
+    display: flex;
+    align-items: center;
+  }
+  .term-btn {
+    display: block;
+    margin-right: 6px;
+    height: 12px;
+    width: 12px;
+    border-radius: 100%;
+    background: linear-gradient(#7d7871 0%, #595953 100%);
+    box-shadow:
+      0px 0px 1px 0px #41403a,
+      0px 1px 1px 0px #474642;
+  }
+  .term-btn-color {
+    background: linear-gradient(#ffa04d, #ee5a1a);
+  }
+  .user {
+    margin: 0 0 0 8px;
+    color: #d5d0ce;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 15px;
+  }
+
+  /* ── Cuerpo de la terminal ─────────────────────────────────── */
+  .terminal_body {
+    min-height: 260px;
+    padding: 18px 20px 22px;
+    background: #141416;
+    font-family: var(--font-mono);
+    font-size: 14px;
+    line-height: 1.7;
+  }
+  .terminal_promt {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    margin: 0;
+  }
+  .terminal_promt span + span {
+    margin-left: 6px;
+  }
+  .terminal_user {
+    color: var(--orange);
+  }
+  .terminal_location {
+    color: var(--accent);
+  }
+  .terminal_bling {
+    color: #dddddd;
+  }
+  .cmd {
+    color: var(--text);
+  }
+  /* Mientras se escribe, el cursor va pegado al texto */
+  .typing .cmd::after {
+    content: '';
+    display: inline-block;
+    width: 8px;
+    height: 16px;
+    margin-left: 2px;
+    vertical-align: -3px;
+    background: #ffffff;
+  }
+
+  .out {
+    list-style: none;
+    margin: 4px 0 14px;
+    padding: 0 0 0 4px;
+    color: var(--muted);
+  }
+  .out li {
+    display: flex;
+    gap: 16px;
+    transition: opacity 0.25s ease;
+  }
+  .out li.pending {
+    opacity: 0;
+  }
+  .label {
+    min-width: 80px;
+    color: var(--faint);
+  }
+  .out a {
+    color: #ffb27a;
+    text-decoration: none;
+    border-bottom: 1px dashed rgba(255, 178, 122, 0.45);
+  }
+  .out a:hover {
+    color: #ffd0a8;
+    border-bottom-style: solid;
+  }
+
+  .hidden {
+    display: none !important;
+  }
+
+  .terminal_cursor {
+    display: block;
+    height: 16px;
+    width: 8px;
+    margin-left: 8px;
+    animation: curbl 1200ms linear infinite;
+  }
+  @keyframes curbl {
+    0%,
+    49% {
+      background: #ffffff;
+    }
+    60%,
+    99% {
+      background: transparent;
+    }
+    100% {
+      background: #ffffff;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .terminal_body {
+      font-size: 12.5px;
+      padding: 14px 14px 18px;
+    }
+    .out li {
+      flex-direction: column;
+      gap: 0;
+      margin-bottom: 6px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .terminal_cursor {
+      animation: none;
+      background: #ffffff;
+    }
+  }
+</style>

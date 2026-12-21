@@ -1,0 +1,80 @@
+---
+import { missionRanks } from '../data/portfolio';
+---
+
+<!-- Leyenda de rangos de misión: una lista vertical, un rango por línea. -->
+<div class="legend">
+  <p class="title">Rangos de misión</p>
+  <ul>
+    {
+      Object.entries(missionRanks).map(([letter, r]) => (
+        <li style={`--rank:${r.color}`}>
+          <span class="seal mono" aria-hidden="true">{letter}</span>
+          <span class="text">
+            <span class="name">{r.label}</span>
+            <span class="meaning">{r.meaning}</span>
+          </span>
+        </li>
+      ))
+    }
+  </ul>
+</div>
+
+<style>
+  .legend {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 18px 20px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--surface);
+    min-width: 260px;
+  }
+  .title {
+    margin: 0;
+    font-family: var(--font-type);
+    font-size: 14px;
+    color: var(--faint);
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .seal {
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--rank);
+    border: 1.5px solid var(--rank);
+    background: color-mix(in srgb, var(--rank) 14%, transparent);
+  }
+  .text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.25;
+  }
+  .name {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--rank);
+  }
+  .meaning {
+    font-size: 13px;
+    color: var(--muted);
+  }
+</style>

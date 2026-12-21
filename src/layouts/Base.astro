@@ -6,6 +6,10 @@ import '@fontsource/inter/600.css';
 import '@fontsource/jetbrains-mono/400.css';
 import '@fontsource/space-grotesk/500.css';
 import '@fontsource/space-grotesk/700.css';
+// Fuentes con carácter grunge: títulos, antetítulos tipo máquina de escribir y notas a mano.
+import '@fontsource/rubik-dirt/400.css';
+import '@fontsource/special-elite/400.css';
+import '@fontsource/permanent-marker/400.css';
 import '../styles/global.css';
 
 interface Props {
@@ -25,7 +29,7 @@ const { title, description } = Astro.props;
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
-    <meta name="theme-color" content="#0A1020" />
+    <meta name="theme-color" content="#111214" />
     <link rel="icon" type="image/svg+xml" href={withBase('/favicon.svg')} />
     <!-- Solo con JavaScript se ocultan los elementos que aparecen al hacer scroll;
          sin JavaScript todo se ve normal. -->

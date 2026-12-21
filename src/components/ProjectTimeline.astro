@@ -1,6 +1,6 @@
 ---
 import ProjectCard from './ProjectCard.astro';
-import { projectKinds, type Project } from '../data/portfolio';
+import { projectKinds, missionRanks, type Project } from '../data/portfolio';
 
 interface Props {
   projects: Project[];
@@ -18,6 +18,7 @@ const INTERVAL = 10000;
       {
         projects.map((p, i) => {
           const kind = projectKinds[p.kind];
+          const rank = missionRanks[p.rank];
           return (
             <li class="step" role="presentation">
               <button
@@ -29,9 +30,10 @@ const INTERVAL = 10000;
                 aria-selected={i === initial ? 'true' : 'false'}
                 tabindex={i === initial ? 0 : -1}
                 data-index={i}
-                style={`--kind:${kind.fg}`}
+                style={`--kind:${kind.fg};--rank:${rank.color}`}
+                aria-label={`${p.short}, ${p.period ?? ''}, misión ${rank.label.toLowerCase()}`}
               >
-                <span class="dot" aria-hidden="true" />
+                <span class="dot mono" aria-hidden="true">{p.rank}</span>
                 <span class="when mono">{p.period ?? String(i + 1).padStart(2, '0')}</span>
                 <span class="name">{p.short}</span>
                 <span class="tag">{kind.label}</span>
@@ -259,7 +261,7 @@ const INTERVAL = 10000;
   .step::before {
     content: '';
     position: absolute;
-    top: 21px;
+    top: 26px;
     left: 0;
     right: 0;
     height: 2px;
@@ -292,27 +294,43 @@ const INTERVAL = 10000;
     background: var(--surface);
     color: var(--text);
   }
+  /* Sello con la letra del rango de la misión */
   .dot {
-    width: 20px;
-    height: 20px;
+    width: 30px;
+    height: 30px;
+    display: grid;
+    place-items: center;
     border-radius: 50%;
-    border: 2px solid var(--border-strong);
+    border: 2px solid color-mix(in srgb, var(--rank) 45%, var(--border-strong));
     background: var(--bg);
-    margin-bottom: 6px;
-    transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+    color: var(--rank);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1;
+    margin-bottom: 4px;
+    transition:
+      border-color 0.2s,
+      background 0.2s,
+      color 0.2s,
+      box-shadow 0.2s,
+      transform 0.2s;
   }
   .node.past .dot {
-    border-color: var(--kind);
-    background: color-mix(in srgb, var(--kind) 35%, var(--bg));
+    border-color: var(--rank);
+    background: color-mix(in srgb, var(--rank) 22%, var(--bg));
   }
   .node[aria-selected='true'] {
     background: var(--surface);
     color: var(--text);
   }
   .node[aria-selected='true'] .dot {
-    border-color: var(--kind);
-    background: var(--kind);
-    box-shadow: 0 0 0 5px color-mix(in srgb, var(--kind) 25%, transparent);
+    border-color: var(--rank);
+    background: var(--rank);
+    color: var(--bg);
+    transform: scale(1.12);
+    box-shadow:
+      0 0 0 5px color-mix(in srgb, var(--rank) 22%, transparent),
+      0 0 22px color-mix(in srgb, var(--rank) 55%, transparent);
   }
   .when {
     font-size: 12px;
@@ -344,7 +362,7 @@ const INTERVAL = 10000;
   .bar {
     display: block;
     height: 100%;
-    background: var(--kind);
+    background: var(--rank);
     transform: scaleX(0);
     transform-origin: left;
   }

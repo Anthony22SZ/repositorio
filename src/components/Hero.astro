@@ -3,6 +3,7 @@ import { withBase } from '../lib/url';
 import { profile, stats, heroShots, projects } from '../data/portfolio';
 
 // Índice de cada captura dentro de la línea de tiempo, para abrir ese proyecto al hacer clic.
+
 const shots = heroShots.map((s) => ({
   ...s,
   index: projects.findIndex((p) => p.short === s.project),
@@ -11,9 +12,6 @@ const shots = heroShots.map((s) => ({
 
 <header id="inicio" class="hero">
   <div class="bg" aria-hidden="true">
-    <span class="glow glow-a"></span>
-    <span class="glow glow-b"></span>
-    <span class="glow glow-c"></span>
     <span class="streak s1"></span>
     <span class="streak s2"></span>
     <span class="streak s3"></span>
@@ -21,9 +19,11 @@ const shots = heroShots.map((s) => ({
 
   <div class="container inner">
     <div class="copy">
-      <p class="loc mono reveal" style="--d:0">// {profile.location}</p>
+      <p class="loc reveal" style="--d:0">// {profile.location}</p>
       <h1 class="reveal" style="--d:1">{profile.name}</h1>
-      <p class="headline reveal" style="--d:2">{profile.headline}</p>
+      <p class="headline reveal" style="--d:2">
+        {profile.headline}
+      </p>
       <p class="summary reveal" style="--d:3">{profile.summary}</p>
       <div class="actions reveal" style="--d:4">
         <a href="#proyectos" class="btn btn-primary">Ver proyectos</a>
@@ -31,26 +31,64 @@ const shots = heroShots.map((s) => ({
       </div>
     </div>
 
+    <!-- Maletín de misiones: invita a abrirlo y, al hacer clic, salen volando las capturas.
+         Sin JavaScript se muestran las capturas directamente (el maletín no aparece). -->
     <div class="collage" data-collage>
-      {
-        shots.map((s, i) => (
-          <a
-            href="#proyectos"
-            class={`win w${i}`}
-            data-select-project={s.index}
-            data-depth={[0.06, 0.12, 0.03][i] ?? 0.05}
-            aria-label={`Ver el proyecto ${s.project}`}
-          >
-            <span class="win-bar" aria-hidden="true">
-              <i />
-              <i />
-              <i />
-              <span class="win-title mono">{s.project}</span>
-            </span>
-            <img src={withBase(s.src)} alt="" loading={i === 0 ? 'eager' : 'lazy'} />
-          </a>
-        ))
-      }
+      <div class="wins" id="hero-wins">
+        {
+          shots.map((s, i) => (
+            <a
+              href="#proyectos"
+              class={`win w${i}`}
+              data-select-project={s.index}
+              data-depth={[0.06, 0.12, 0.03, 0.09][i] ?? 0.05}
+              style={`--delay:${[0.55, 0.85, 0.45, 0.7][i] ?? 0.6}s`}
+              aria-label={`Abrir las capturas de ${s.project}`}
+            >
+              <span class="tape" aria-hidden="true" />
+              <span class="win-bar" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+                <span class="win-title mono">{s.project}</span>
+              </span>
+              <img src={withBase(s.src)} alt="" loading={i === 0 ? 'eager' : 'lazy'} />
+            </a>
+          ))
+        }
+      </div>
+
+      <button
+        type="button"
+        class="case"
+        data-case
+        aria-expanded="false"
+        aria-controls="hero-wins"
+        aria-label="Abrir el maletín con mis proyectos"
+      >
+        <span class="inside" aria-hidden="true">
+          <span class="sheet sh1"></span>
+          <span class="sheet sh2"></span>
+        </span>
+        <span class="lid" aria-hidden="true">
+          <span class="lid-front"><span class="handle"></span></span>
+          <span class="lid-inside"></span>
+        </span>
+        <span class="body" aria-hidden="true">
+          <span class="latch lt-l"></span>
+          <span class="latch lt-r"></span>
+          <span class="tag">
+            <span class="tag-k">Expediente</span>
+            <span class="tag-t">Misiones 2023 — 2026</span>
+          </span>
+          <span class="stamp">{shots.length} proyectos</span>
+          <span class="corner cn-l"></span>
+          <span class="corner cn-r"></span>
+        </span>
+        <span class="hint" aria-hidden="true">↑ ábreme</span>
+      </button>
+
+      <button type="button" class="stow mono" data-stow>↩ guardar en el maletín</button>
     </div>
   </div>
 
@@ -66,19 +104,64 @@ const shots = heroShots.map((s) => ({
       }
     </dl>
   </div>
+  <span class="torn" aria-hidden="true"></span>
 </header>
 
 <script>
   const collage = document.querySelector<HTMLElement>('[data-collage]');
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // Clic en una captura: abre ese proyecto en la línea de tiempo.
+  // Clic en una captura: abre ahí mismo la galería de ese proyecto.
+  // También lo deja seleccionado en la línea de tiempo, por si después bajas a verlo.
+  // Si el proyecto no tiene capturas, se comporta como enlace y baja a Proyectos.
   document.querySelectorAll<HTMLAnchorElement>('[data-select-project]').forEach((a) =>
-    a.addEventListener('click', () => {
+    a.addEventListener('click', (e) => {
       const index = Number(a.dataset.selectProject);
-      if (index >= 0) document.dispatchEvent(new CustomEvent('timeline:select', { detail: index }));
+      if (index < 0) return;
+      document.dispatchEvent(new CustomEvent('timeline:select', { detail: index }));
+      const open = document.querySelector<HTMLButtonElement>(`#panel-${index} [data-open="0"]`);
+      if (open) {
+        e.preventDefault();
+        open.click();
+      }
     }),
   );
+
+  // Maletín: abre y cierra. Las capturas salen desde la boca del maletín.
+  if (collage) {
+    const caseBtn = collage.querySelector<HTMLButtonElement>('[data-case]')!;
+    const stow = collage.querySelector<HTMLButtonElement>('[data-stow]')!;
+    const winsBox = collage.querySelector<HTMLElement>('.wins')!;
+    const wins = [...collage.querySelectorAll<HTMLElement>('.win')];
+
+    // Distancia de cada ventana al punto de salida, para que "nazcan" del maletín.
+    const place = () => {
+      const ex = collage.offsetWidth / 2;
+      const ey = collage.offsetHeight * 0.58;
+      wins.forEach((w) => {
+        w.style.setProperty('--fx', `${ex - (w.offsetLeft + w.offsetWidth / 2)}px`);
+        w.style.setProperty('--fy', `${ey - (w.offsetTop + w.offsetHeight / 2)}px`);
+      });
+    };
+    const setOpen = (open: boolean) => {
+      const hadFocus = winsBox.contains(document.activeElement) || document.activeElement === stow;
+      const byKeyboard = caseBtn.matches(':focus-visible');
+      collage.classList.toggle('is-open', open);
+      caseBtn.setAttribute('aria-expanded', String(open));
+      caseBtn.setAttribute('aria-label', open ? 'Cerrar el maletín de proyectos' : 'Abrir el maletín con mis proyectos');
+      winsBox.inert = !open;
+      stow.inert = !open;
+      // Con teclado, el foco pasa a la primera captura al abrir y vuelve al maletín al cerrar.
+      if (open && byKeyboard) setTimeout(() => wins[0]?.focus({ preventScroll: true }), reduce ? 0 : 900);
+      else if (!open && hadFocus) caseBtn.focus({ preventScroll: true });
+    };
+
+    place();
+    window.addEventListener('resize', place);
+    setOpen(false);
+    caseBtn.addEventListener('click', () => setOpen(!collage.classList.contains('is-open')));
+    stow.addEventListener('click', () => setOpen(false));
+  }
 
   // Paralaje: cada ventana se desplaza a distinta velocidad al hacer scroll.
   if (collage && !reduce) {
@@ -106,8 +189,22 @@ const shots = heroShots.map((s) => ({
   .hero {
     position: relative;
     overflow: clip;
-    padding: 0 0 clamp(48px, 6vw, 72px);
+    /* gris carbón liso (solo el grano encima); más claro que la página para que se note el papel rasgado */
+    background: #181b1f;
+    padding: 0 0 clamp(80px, 8vw, 110px);
     isolation: isolate;
+  }
+  /* Borde inferior de papel rasgado: una franja del color de la página con orilla irregular */
+  .torn {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 34px;
+    background: var(--bg);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 34' preserveAspectRatio='none'%3E%3Cpath d='M0 14 L28 9 L51 16 L77 7 L104 13 L131 5 L160 15 L188 10 L214 18 L243 8 L270 14 L301 6 L329 16 L354 11 L383 19 L410 9 L437 15 L466 6 L493 13 L522 8 L549 17 L578 10 L604 15 L633 5 L661 14 L690 9 L717 18 L745 11 L772 16 L801 7 L828 13 L857 10 L884 19 L912 8 L939 15 L968 6 L996 14 L1023 9 L1052 17 L1079 11 L1107 15 L1134 7 L1162 13 L1200 9 L1200 34 L0 34 Z' fill='black'/%3E%3C/svg%3E") bottom / 100% 100% no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 34' preserveAspectRatio='none'%3E%3Cpath d='M0 14 L28 9 L51 16 L77 7 L104 13 L131 5 L160 15 L188 10 L214 18 L243 8 L270 14 L301 6 L329 16 L354 11 L383 19 L410 9 L437 15 L466 6 L493 13 L522 8 L549 17 L578 10 L604 15 L633 5 L661 14 L690 9 L717 18 L745 11 L772 16 L801 7 L828 13 L857 10 L884 19 L912 8 L939 15 L968 6 L996 14 L1023 9 L1052 17 L1079 11 L1107 15 L1134 7 L1162 13 L1200 9 L1200 34 L0 34 Z' fill='black'/%3E%3C/svg%3E") bottom / 100% 100% no-repeat;
+    filter: drop-shadow(0 -2px 0 rgba(255, 255, 255, 0.04));
   }
 
   /* ── Fondo: brillos difusos y franjas diagonales ───────────── */
@@ -117,62 +214,14 @@ const shots = heroShots.map((s) => ({
     z-index: -1;
     pointer-events: none;
   }
-  .glow {
-    position: absolute;
-    border-radius: 50%;
-    filter: blur(90px);
-    will-change: transform;
-  }
-  .glow-a {
-    width: 620px;
-    height: 620px;
-    right: -120px;
-    top: -180px;
-    background: #1f4fd1;
-    opacity: 0.32;
-    animation: drift-a 22s ease-in-out infinite alternate;
-  }
-  .glow-b {
-    width: 420px;
-    height: 420px;
-    left: 30%;
-    top: 40%;
-    background: #3b7bff;
-    opacity: 0.14;
-    animation: drift-b 26s ease-in-out infinite alternate;
-  }
-  .glow-c {
-    width: 300px;
-    height: 300px;
-    right: 18%;
-    bottom: -60px;
-    background: #f2b632;
-    opacity: 0.1;
-    animation: drift-c 30s ease-in-out infinite alternate;
-  }
-  @keyframes drift-a {
-    to {
-      transform: translate(-80px, 60px) scale(1.08);
-    }
-  }
-  @keyframes drift-b {
-    to {
-      transform: translate(70px, -50px) scale(0.92);
-    }
-  }
-  @keyframes drift-c {
-    to {
-      transform: translate(-60px, -40px) scale(1.12);
-    }
-  }
   .streak {
     position: absolute;
     height: 2px;
     border-radius: 2px;
     transform: rotate(-32deg);
     transform-origin: left center;
-    background: linear-gradient(90deg, transparent, #f2c94c, transparent);
-    opacity: 0.18;
+    background: linear-gradient(90deg, transparent, var(--orange), transparent);
+    opacity: 0.32;
   }
   .s1 {
     width: 420px;
@@ -189,17 +238,7 @@ const shots = heroShots.map((s) => ({
     width: 520px;
     left: -140px;
     bottom: 90px;
-    opacity: 0.08;
-    background: linear-gradient(90deg, transparent, #7db0ff, transparent);
-  }
-  /* Funde el fondo con el resto de la página. */
-  .hero::after {
-    content: '';
-    position: absolute;
-    inset: auto 0 0 0;
-    height: 160px;
-    background: linear-gradient(to bottom, transparent, var(--bg));
-    z-index: -1;
+    opacity: 0.14;
   }
 
   /* ── Contenido ─────────────────────────────────────────────── */
@@ -222,17 +261,19 @@ const shots = heroShots.map((s) => ({
   }
   .loc {
     margin: 0;
-    font-size: 14px;
-    color: var(--accent);
-    letter-spacing: 0.04em;
+    font-family: var(--font-type);
+    font-size: 16px;
+    color: var(--orange);
+    letter-spacing: 0.03em;
   }
+  /* Nombre con fuente desgastada */
   h1 {
     margin: 0;
-    font-family: var(--font-display);
-    font-weight: 700;
-    font-size: clamp(44px, 6.4vw, 84px);
-    line-height: 1.02;
-    letter-spacing: -0.03em;
+    font-family: var(--font-grunge);
+    font-weight: 400;
+    font-size: clamp(52px, 7.6vw, 104px);
+    line-height: 0.98;
+    letter-spacing: 0.01em;
   }
   .headline {
     margin: 0;
@@ -240,6 +281,19 @@ const shots = heroShots.map((s) => ({
     font-size: clamp(21px, 2.2vw, 28px);
     line-height: 1.3;
     color: var(--text-2);
+  }
+  /* Botón principal del inicio en naranja */
+  .actions :global(.btn-primary) {
+    background: linear-gradient(135deg, #ffa04d, #ff7a1a);
+    color: #1a0d03;
+    box-shadow: 0 10px 28px -10px rgba(255, 122, 26, 0.75);
+  }
+  .actions :global(.btn-primary:hover) {
+    background: linear-gradient(135deg, #ffb46b, #ff8a3d);
+    color: #1a0d03;
+  }
+  .actions :global(.btn-ghost:hover) {
+    border-color: var(--orange);
   }
   .summary {
     margin: 0;
@@ -254,98 +308,544 @@ const shots = heroShots.map((s) => ({
     padding-top: 4px;
   }
 
-  /* ── Capturas en ventanas de navegador ─────────────────────── */
+  /* ── Maletín de misiones con las capturas dentro ───────────── */
   .collage {
     position: relative;
-    height: clamp(280px, 38vw, 460px);
+    height: clamp(320px, 40vw, 500px);
     perspective: 1600px;
   }
+
+  /* Ventanas con capturas (abiertas: collage; cerradas: guardadas en el maletín) */
   .win {
     --py: 0px;
     position: absolute;
     display: block;
     border-radius: 12px;
-    overflow: hidden;
     background: var(--surface);
     border: 1px solid var(--border-strong);
-    box-shadow:
-      0 30px 60px -20px rgba(0, 0, 0, 0.7),
-      0 0 0 1px rgba(125, 176, 255, 0.05);
+    box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.7);
     text-decoration: none;
+    /* al guardarse: vuelven rápido al maletín */
     transition:
       transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
       box-shadow 0.3s,
-      border-color 0.3s;
-    animation: win-in 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+      border-color 0.3s,
+      translate 0.55s cubic-bezier(0.55, 0, 0.75, 0),
+      scale 0.55s cubic-bezier(0.55, 0, 0.75, 0),
+      opacity 0.35s ease 0.2s,
+      visibility 0s linear 0.55s;
+  }
+  :global(.js) .collage:not(.is-open) .win {
+    translate: var(--fx, 0) var(--fy, 0);
+    scale: 0.1;
+    opacity: 0;
+    visibility: hidden;
+  }
+  /* al abrirse: salen una tras otra, con un pequeño rebote */
+  .collage.is-open .win {
+    transition:
+      transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 0.3s,
+      border-color 0.3s,
+      translate 0.9s cubic-bezier(0.34, 1.25, 0.5, 1) var(--delay),
+      scale 0.9s cubic-bezier(0.34, 1.25, 0.5, 1) var(--delay),
+      opacity 0.25s ease var(--delay),
+      visibility 0s linear var(--delay);
   }
   .win img {
     display: block;
     width: 100%;
+    border-radius: 0 0 11px 11px;
     aspect-ratio: 16 / 9.4;
     object-fit: cover;
     object-position: top left;
   }
+  /* Barra de ventana con el mismo estilo que la terminal de Contacto */
   .win-bar {
     display: flex;
     align-items: center;
     gap: 6px;
-    height: 26px;
+    height: 28px;
     padding: 0 10px;
-    background: #0d1628;
-    border-bottom: 1px solid var(--border);
+    border-radius: 11px 11px 0 0;
+    background: linear-gradient(#3a3f46 0%, #2b2f35 100%);
+    border-bottom: 1px solid #1c1f23;
   }
   .win-bar i {
-    width: 8px;
-    height: 8px;
+    width: 10px;
+    height: 10px;
     border-radius: 50%;
-    background: #2b3b60;
+    background: linear-gradient(#7d8088 0%, #595c63 100%);
+  }
+  .win-bar i:first-child {
+    background: linear-gradient(#ffa04d, #ee5a1a);
   }
   .win-title {
     margin-left: 8px;
     font-size: 11px;
-    color: var(--faint);
+    color: #d5d6d9;
     white-space: nowrap;
   }
+  /* Cinta adhesiva pegando cada captura, con extremos rasgados */
+  .tape {
+    position: absolute;
+    z-index: 2;
+    top: -13px;
+    left: 50%;
+    width: 96px;
+    height: 26px;
+    translate: -50% 0;
+    rotate: -4deg;
+    background: linear-gradient(180deg, rgba(232, 222, 196, 0.42), rgba(214, 202, 172, 0.32));
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    clip-path: polygon(0 8%, 6% 0, 12% 10%, 18% 2%, 82% 3%, 88% 0, 94% 9%, 100% 4%, 100% 92%, 94% 100%, 88% 90%, 82% 98%, 18% 97%, 12% 100%, 6% 91%, 0 98%);
+    pointer-events: none;
+  }
+  .w1 .tape {
+    left: 18%;
+    rotate: 6deg;
+  }
+  .w2 .tape {
+    left: 78%;
+    rotate: -8deg;
+  }
+  .w3 .tape {
+    left: 30%;
+    rotate: 5deg;
+  }
   .w0 {
-    width: 78%;
+    width: 64%;
     left: 0;
-    top: 6%;
+    top: 4%;
     z-index: 2;
     transform: translateY(var(--py)) rotateY(10deg) rotateX(4deg) rotateZ(-2deg);
-    animation-delay: 0.25s;
   }
   .w1 {
-    width: 62%;
+    width: 56%;
     right: 0;
-    top: 34%;
-    z-index: 3;
+    top: 36%;
+    z-index: 4;
     transform: translateY(var(--py)) rotateY(-8deg) rotateX(3deg) rotateZ(2deg);
-    animation-delay: 0.4s;
   }
   .w2 {
-    width: 55%;
-    right: 6%;
+    width: 50%;
+    right: 4%;
     top: -4%;
     z-index: 1;
     opacity: 0.85;
     transform: translateY(var(--py)) rotateY(-6deg) rotateZ(3deg) scale(0.95);
-    animation-delay: 0.1s;
+  }
+  .w3 {
+    width: 46%;
+    left: 5%;
+    top: 54%;
+    z-index: 3;
+    transform: translateY(var(--py)) rotateY(8deg) rotateZ(-3deg);
   }
   .win:hover,
   .win:focus-visible {
-    z-index: 4;
+    z-index: 5;
     opacity: 1;
-    border-color: var(--accent);
+    border-color: var(--orange);
     transform: translateY(calc(var(--py) - 8px)) rotateY(0deg) rotateX(0deg) rotateZ(0deg) scale(1.03);
     box-shadow: 0 40px 80px -20px rgba(0, 0, 0, 0.8);
   }
   .win:hover .win-title {
-    color: var(--accent);
+    color: var(--orange);
   }
-  @keyframes win-in {
+
+  /* ── El maletín ────────────────────────────────────────────── */
+  .case {
+    --lid: 36%;
+    position: absolute;
+    z-index: 6;
+    left: 50%;
+    top: 54%;
+    width: min(64%, 340px);
+    aspect-ratio: 1.42;
+    translate: -50% -50%;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    /* entra al cargar, flota y de vez en cuando se sacude, como si algo se moviera dentro */
+    animation:
+      case-in 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.3s backwards,
+      case-float 3.4s ease-in-out 1.2s infinite,
+      case-shake 5s ease-in-out 2.2s infinite;
+    transition:
+      translate 0.8s cubic-bezier(0.22, 1, 0.36, 1),
+      scale 0.8s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.5s;
+  }
+  :global(html:not(.js)) .case,
+  :global(html:not(.js)) .stow {
+    display: none;
+  }
+  .case:focus-visible {
+    outline-offset: 10px;
+    border-radius: 18px;
+  }
+  /* Abierto: baja, se achica y queda detrás de las capturas */
+  .collage.is-open .case {
+    z-index: 0;
+    translate: -50% -6%;
+    scale: 0.72;
+    animation: none;
+  }
+
+  /* Interior: forro oscuro con dos hojas asomando (se ve al levantar la tapa) */
+  .inside {
+    position: absolute;
+    left: 3%;
+    right: 3%;
+    top: 4%;
+    height: calc(var(--lid) - 2%);
+    border-radius: 14px 14px 0 0;
+    overflow: hidden;
+    background:
+      linear-gradient(180deg, #0b0c0e, #191512 80%),
+      #111;
+    box-shadow: inset 0 -3px 0 var(--orange);
+  }
+  .sheet {
+    position: absolute;
+    bottom: -20%;
+    width: 34%;
+    height: 90%;
+    border-radius: 3px;
+    background: #e8dfc9;
+    transition: translate 0.6s cubic-bezier(0.34, 1.3, 0.5, 1);
+    translate: 0 60%;
+  }
+  .sh1 {
+    left: 20%;
+    rotate: -6deg;
+  }
+  .sh2 {
+    right: 22%;
+    rotate: 5deg;
+    background: #d6d9de;
+  }
+  .collage.is-open .sheet {
+    translate: 0 0;
+    transition-delay: 0.35s;
+  }
+
+  /* Tapa: gira sobre su borde superior y se ve el forro por dentro */
+  .lid {
+    position: absolute;
+    z-index: 2;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: var(--lid);
+    transform-origin: 50% 0;
+    transform-style: preserve-3d;
+    transform: perspective(700px) rotateX(0deg);
+    transition: transform 0.45s cubic-bezier(0.34, 1.4, 0.64, 1);
+  }
+  .lid-front,
+  .lid-inside {
+    position: absolute;
+    inset: 0;
+    border-radius: 18px 18px 3px 3px;
+    backface-visibility: hidden;
+  }
+  .lid-front {
+    background: linear-gradient(180deg, #363c45, #2a2f36);
+    border: 2px solid #474e59;
+    border-bottom: 0;
+    box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.07);
+  }
+  .lid-front::before {
+    content: '';
+    position: absolute;
+    inset: 9px 9px 4px;
+    border: 1.5px dashed rgba(255, 255, 255, 0.09);
+    border-bottom: 0;
+    border-radius: 12px 12px 0 0;
+  }
+  .lid-inside {
+    transform: rotateX(180deg);
+    background:
+      repeating-linear-gradient(135deg, rgba(255, 138, 61, 0.07) 0 6px, transparent 6px 14px),
+      #24160d;
+    border: 2px solid #474e59;
+  }
+  .handle {
+    position: absolute;
+    left: 50%;
+    bottom: 100%;
+    width: 32%;
+    height: 30px;
+    translate: -50% 4px;
+    border: 7px solid #444b55;
+    border-bottom: 0;
+    border-radius: 16px 16px 0 0;
+  }
+  /* Al pasar el mouse la tapa se entreabre: una invitación a abrirlo */
+  .collage:not(.is-open) .case:hover .lid,
+  .collage:not(.is-open) .case:focus-visible .lid {
+    transform: perspective(700px) rotateX(-28deg);
+  }
+  .collage.is-open .lid {
+    transform: perspective(700px) rotateX(-172deg);
+    transition: transform 0.85s cubic-bezier(0.34, 1.2, 0.5, 1) 0.18s;
+  }
+
+  /* Cuerpo */
+  .body {
+    position: absolute;
+    z-index: 3;
+    left: 0;
+    right: 0;
+    top: var(--lid);
+    bottom: 0;
+    border-radius: 3px 3px 18px 18px;
+    background: linear-gradient(180deg, #30363e, #22262c);
+    border: 2px solid #474e59;
+    box-shadow:
+      0 30px 40px -20px rgba(0, 0, 0, 0.9),
+      inset 0 -10px 0 rgba(0, 0, 0, 0.2);
+  }
+  .body::before {
+    content: '';
+    position: absolute;
+    inset: 6px 9px 9px;
+    border: 1.5px dashed rgba(255, 255, 255, 0.09);
+    border-top: 0;
+    border-radius: 0 0 12px 12px;
+  }
+  /* Línea naranja en la abertura: late para invitar a abrirlo */
+  .body::after {
+    content: '';
+    position: absolute;
+    left: 4%;
+    right: 4%;
+    top: -2px;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--orange);
+    animation: seam 2.2s ease-in-out infinite;
+  }
+  .collage.is-open .body::after {
+    animation: none;
+    opacity: 0;
+  }
+
+  /* Broches metálicos */
+  .latch {
+    position: absolute;
+    top: -11px;
+    width: 13%;
+    height: 22px;
+    border-radius: 4px;
+    background: linear-gradient(180deg, #ffc58a, #ff8a3d 50%, #b4501a);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.45),
+      0 3px 6px rgba(0, 0, 0, 0.5);
+    transform-origin: 50% 100%;
+    transition: rotate 0.3s cubic-bezier(0.34, 1.6, 0.64, 1);
+  }
+  .latch::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 6px;
+    width: 4px;
+    height: 8px;
+    translate: -50% 0;
+    border-radius: 2px;
+    background: #6b2d0c;
+  }
+  .lt-l {
+    left: 18%;
+  }
+  .lt-r {
+    right: 18%;
+  }
+  .collage.is-open .lt-l {
+    rotate: -40deg;
+  }
+  .collage.is-open .lt-r {
+    rotate: 40deg;
+  }
+
+  /* Etiqueta de papel y sello */
+  .tag {
+    position: absolute;
+    left: 9%;
+    top: 26%;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px 12px 9px;
+    background: #e8dfc9;
+    color: #2a2016;
+    border-radius: 2px;
+    rotate: -3deg;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
+    font-family: var(--font-type);
+    text-align: left;
+  }
+  .tag-k {
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: #8a5a2e;
+  }
+  .tag-t {
+    font-size: clamp(12px, 1.1vw, 15px);
+    white-space: nowrap;
+  }
+  .stamp {
+    position: absolute;
+    right: 9%;
+    bottom: 16%;
+    padding: 3px 8px;
+    border: 2px solid var(--orange);
+    border-radius: 4px;
+    color: var(--orange);
+    font-family: var(--font-type);
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    rotate: 8deg;
+    opacity: 0.85;
+  }
+  /* Maletín angosto (móvil): etiqueta más arriba y sello más pequeño para que no se encimen */
+  @media (max-width: 560px) {
+    .tag {
+      top: 14%;
+      padding: 6px 10px 7px;
+    }
+    .tag-t {
+      font-size: 12px;
+    }
+    .stamp {
+      bottom: 9%;
+      font-size: 10px;
+    }
+  }
+  .corner {
+    position: absolute;
+    bottom: -2px;
+    width: 18px;
+    height: 18px;
+    background: #4d5560;
+  }
+  .cn-l {
+    left: -2px;
+    border-radius: 0 0 0 18px;
+  }
+  .cn-r {
+    right: -2px;
+    border-radius: 0 0 18px 0;
+  }
+
+  /* Pista debajo del maletín */
+  .hint {
+    position: absolute;
+    left: 50%;
+    top: calc(100% + 18px);
+    translate: -50% 0;
+    font-family: var(--font-type);
+    font-size: 16px;
+    color: var(--orange);
+    white-space: nowrap;
+    animation: bob 1.6s ease-in-out infinite;
+    transition: opacity 0.3s;
+  }
+  .collage.is-open .hint {
+    opacity: 0;
+  }
+
+  /* Botón para volver a guardar las capturas */
+  .stow {
+    position: absolute;
+    z-index: 7;
+    right: 0;
+    bottom: -18px;
+    padding: 6px 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    background: rgba(17, 18, 20, 0.85);
+    color: var(--muted);
+    font-size: 12px;
+    cursor: pointer;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 0.3s,
+      visibility 0s linear 0.3s,
+      color 0.2s,
+      border-color 0.2s;
+  }
+  .collage.is-open .stow {
+    opacity: 1;
+    visibility: visible;
+    transition:
+      opacity 0.4s 1.3s,
+      visibility 0s 1.3s,
+      color 0.2s,
+      border-color 0.2s;
+  }
+  .stow:hover {
+    color: var(--text);
+    border-color: var(--orange);
+  }
+
+  @keyframes case-in {
     from {
       opacity: 0;
-      translate: 0 40px;
+      scale: 0.85;
+    }
+  }
+  @keyframes case-float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-10px);
+    }
+  }
+  @keyframes case-shake {
+    0%,
+    78%,
+    100% {
+      rotate: 0deg;
+    }
+    82% {
+      rotate: -3deg;
+    }
+    86% {
+      rotate: 3deg;
+    }
+    90% {
+      rotate: -2deg;
+    }
+    94% {
+      rotate: 1deg;
+    }
+  }
+  @keyframes seam {
+    0%,
+    100% {
+      opacity: 0.35;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+  @keyframes bob {
+    0%,
+    100% {
+      translate: -50% 0;
+    }
+    50% {
+      translate: -50% -5px;
     }
   }
 
@@ -356,7 +856,7 @@ const shots = heroShots.map((s) => ({
     grid-template-columns: repeat(2, 1fr);
     border: 1px solid var(--border);
     border-radius: 16px;
-    background: rgba(16, 26, 46, 0.6);
+    background: rgba(26, 27, 32, 0.6);
     backdrop-filter: blur(8px);
     overflow: hidden;
   }
@@ -372,9 +872,10 @@ const shots = heroShots.map((s) => ({
     margin: 0 -1px -1px 0;
   }
   .stat dt {
-    font-size: clamp(26px, 3vw, 34px);
-    font-weight: 500;
-    color: var(--text);
+    font-family: var(--font-grunge);
+    font-size: clamp(30px, 3.4vw, 42px);
+    font-weight: 400;
+    color: #ffb27a;
     line-height: 1.1;
   }
   .stat dd {
@@ -396,13 +897,19 @@ const shots = heroShots.map((s) => ({
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .glow,
     .reveal,
-    .win {
+    .case,
+    .hint,
+    .body::after {
       animation: none;
     }
-    .win {
-      transition: none;
+    .win,
+    .case,
+    .lid,
+    .latch,
+    .sheet,
+    .stow {
+      transition: none !important;
     }
   }
 </style>

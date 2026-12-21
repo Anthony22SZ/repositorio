@@ -10,38 +10,76 @@ const { id, index, kicker, title, intro } = Astro.props;
 ---
 
 <section id={id} class="section">
-  <div class="head" data-reveal>
-    <p class="kicker mono">{index} — {kicker}</p>
-    <h2>{title}</h2>
-    {intro && <p class="intro">{intro}</p>}
+  <div class="top">
+    <div class="head" data-reveal>
+      <p class="kicker">{index} — {kicker}</p>
+      <h2>{title}</h2>
+      {intro && <p class="intro">{intro}</p>}
+    </div>
+    {
+      Astro.slots.has('aside') && (
+        <div class="aside" data-reveal>
+          <slot name="aside" />
+        </div>
+      )
+    }
   </div>
   <slot />
 </section>
 
 <style>
   .section {
+    position: relative;
     padding: 72px 0;
-    border-top: 1px solid var(--border-soft);
     display: flex;
     flex-direction: column;
     gap: 36px;
+  }
+  /* Separador: trazo de pincel irregular en lugar de una línea recta */
+  .section::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 7px;
+    background: var(--border-strong);
+    opacity: 0.8;
+    -webkit-mask: var(--brush-line) center / 100% 100% no-repeat;
+    mask: var(--brush-line) center / 100% 100% no-repeat;
+  }
+  /* Encabezado con un contenido opcional a un lado (slot "aside") */
+  .top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px 48px;
+  }
+  .aside {
+    flex-shrink: 0;
   }
   .head {
     display: flex;
     flex-direction: column;
     gap: 8px;
   }
+  /* Antetítulo de máquina de escribir */
   .kicker {
     margin: 0;
-    font-size: 14px;
+    font-family: var(--font-type);
+    font-size: 15px;
     color: var(--accent);
+    letter-spacing: 0.02em;
   }
+  /* Título con fuente desgastada */
   h2 {
     margin: 0;
-    font-family: var(--font-display);
-    font-size: clamp(30px, 4vw, 44px);
-    line-height: 1.1;
-    letter-spacing: -0.02em;
+    font-family: var(--font-grunge);
+    font-weight: 400;
+    font-size: clamp(34px, 4.6vw, 54px);
+    line-height: 1.05;
+    letter-spacing: 0.01em;
   }
   .intro {
     margin: 0;

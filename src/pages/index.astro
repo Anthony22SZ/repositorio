@@ -5,6 +5,9 @@ import Hero from '../components/Hero.astro';
 import Nav from '../components/Nav.astro';
 import TechGroupCard from '../components/TechGroupCard.astro';
 import ProjectTimeline from '../components/ProjectTimeline.astro';
+import RankLegend from '../components/RankLegend.astro';
+import Terminal from '../components/Terminal.astro';
+import CvCard from '../components/CvCard.astro';
 import CertificateCard from '../components/CertificateCard.astro';
 import { profile, contact, stack, tools, projects, certificates } from '../data/portfolio';
 
@@ -15,6 +18,16 @@ const nav = [
   { href: '#contacto', label: 'Contacto' },
 ];
 const year = new Date().getFullYear();
+
+// Comandos que se escriben solos en la terminal de Contacto.
+const terminalLines = [
+  { cmd: 'whoami', out: [{ text: `${profile.fullName} — desarrollador web full stack` }] },
+  { cmd: 'cat ubicacion.txt', out: [{ text: `${profile.location} · presencial o remoto` }] },
+  {
+    cmd: 'contacto --listar',
+    out: contact.map((c) => ({ label: c.name, text: c.label, href: c.href })),
+  },
+];
 
 // Orden de las tarjetas de tecnologías en el mosaico. Las columnas se llenan de arriba
 // hacia abajo, así que este orden reparte las alturas para que queden parejas:
@@ -33,10 +46,11 @@ const techCards = [frontend, databases, backend, ai, versioning].filter(Boolean)
       <Section
         id="proyectos"
         index="01"
-        kicker="Experiencia"
+        kicker="Registro de misiones"
         title="Proyectos desarrollados"
-        intro="Ordenados del primero al más reciente. Elige uno en la línea de tiempo para ver su detalle y capturas."
+        intro="Cada proyecto es una misión, con un rango según su complejidad. Van del primero al más reciente; elige uno para ver su detalle y capturas."
       >
+        <RankLegend slot="aside" />
         <ProjectTimeline projects={projects} />
       </Section>
 
@@ -61,8 +75,13 @@ const techCards = [frontend, databases, backend, ai, versioning].filter(Boolean)
         title="¿Trabajamos juntos?"
         intro={profile.availability}
       >
-        <div class="contact" data-reveal-group>
-          {contact.map((c) => <a class="btn btn-ghost mono" href={c.href}>{c.label}</a>)}
+        <div class="contact-row">
+          <div data-reveal>
+            <Terminal lines={terminalLines} />
+          </div>
+          <div class="cv-slot" data-reveal>
+            <CvCard />
+          </div>
         </div>
       </Section>
     </main>
@@ -100,16 +119,24 @@ const techCards = [frontend, databases, backend, ai, versioning].filter(Boolean)
   }
   .grid-certs {
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+    gap: 20px;
   }
 
-  .contact {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
+  /* Terminal y tarjeta de CV lado a lado */
+  .contact-row {
+    display: grid;
+    gap: 48px;
+    align-items: center;
   }
-  .contact .btn {
-    font-size: 15px;
-    padding: 0 22px;
+  @media (min-width: 1000px) {
+    .contact-row {
+      grid-template-columns: minmax(0, 760px) 1fr;
+    }
+  }
+  .cv-slot {
+    display: flex;
+    justify-content: center;
+    padding: 24px 0;
   }
 
   .footer {
