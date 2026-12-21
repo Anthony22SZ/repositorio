@@ -9,8 +9,12 @@ import path from 'node:path';
 import { withBase } from '../lib/url';
 import { cv } from '../data/portfolio';
 
-// Comprueba al construir el sitio si el PDF existe en /public.
-const exists = fs.existsSync(path.join(process.cwd(), 'public', cv.file));
+// Aviso al construir si el PDF todavía no está en /public (el botón se muestra igual).
+if (!fs.existsSync(path.join(process.cwd(), 'public', cv.file))) {
+  console.warn(`[CvCard] Falta el archivo public${cv.file}: el botón del CV dará error 404.`);
+}
+// encodeURI: el nombre del archivo lleva espacios, tildes y guion largo.
+const href = encodeURI(withBase(cv.file));
 ---
 
 <div class="cv-card">
@@ -19,23 +23,15 @@ const exists = fs.existsSync(path.join(process.cwd(), 'public', cv.file));
     <p class="role">{cv.role}</p>
   </div>
 
-  {
-    exists ? (
-      <a class="download" href={withBase(cv.file)} download>
-        Descargar CV
-        <svg viewBox="0 0 100 100" aria-hidden="true">
-          <path
-            d="M22.1,77.9a4,4,0,0,1,4-4H73.9a4,4,0,0,1,0,8H26.1A4,4,0,0,1,22.1,77.9ZM35.2,47.2a4,4,0,0,1,5.7,0L46,52.3V22.1a4,4,0,1,1,8,0V52.3l5.1-5.1a4,4,0,0,1,5.7,0,4,4,0,0,1,0,5.6l-12,12a3.9,3.9,0,0,1-5.6,0l-12-12A4,4,0,0,1,35.2,47.2Z"
-            fill-rule="evenodd"
-          />
-        </svg>
-      </a>
-    ) : (
-      <span class="download disabled" aria-disabled="true">
-        CV próximamente
-      </span>
-    )
-  }
+  <div class="actions">
+    <a class="download" href={href} target="_blank" rel="noopener">
+      Ver CV
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M14 3h7v7h-2V6.4l-8.3 8.3-1.4-1.4L17.6 5H14V3zM5 5h6v2H5v12h12v-6h2v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z" />
+      </svg>
+    </a>
+    <a class="dl" href={href} download>Descargar PDF</a>
+  </div>
 
   <!-- Silueta (dos capas que crecen a distinta velocidad al pasar el mouse) -->
   <svg class="person slow" viewBox="0 0 64 64" aria-hidden="true">
@@ -111,8 +107,8 @@ const exists = fs.existsSync(path.join(process.cwd(), 'public', cv.file));
       border-color 0.3s;
   }
   .download svg {
-    width: 26px;
-    height: 26px;
+    width: 22px;
+    height: 22px;
     fill: currentColor;
   }
   .download:hover {
@@ -120,14 +116,24 @@ const exists = fs.existsSync(path.join(process.cwd(), 'public', cv.file));
     border-color: var(--slate-deep);
     color: #f9fafb;
   }
-  .download.disabled {
-    cursor: default;
-    opacity: 0.75;
+  .actions {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
   }
-  .download.disabled:hover {
-    background: #f9fafb;
-    border-color: #f9fafb;
-    color: #a8481a;
+  /* Segundo enlace: descarga directa del PDF */
+  .dl {
+    font-family: var(--font-type);
+    font-size: 15px;
+    color: #fff7ee;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .dl:hover {
+    color: var(--slate-deep);
   }
 
   .person {
@@ -159,6 +165,25 @@ const exists = fs.existsSync(path.join(process.cwd(), 'public', cv.file));
     }
     .cv-card {
       rotate: 0deg;
+    }
+  }
+
+  /* Celular: menos inclinación y silueta más pequeña para que nada se corte */
+  @media (max-width: 520px) {
+    .cv-card {
+      width: min(380px, 92%);
+      height: 280px;
+      padding: 26px;
+      rotate: -4deg;
+    }
+    .role {
+      font-size: 15px;
+      max-width: 62%;
+    }
+    .person {
+      width: 200px;
+      height: 200px;
+      right: -96px;
     }
   }
 </style>

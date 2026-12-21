@@ -18,6 +18,7 @@ const nav = [
   { href: '#contacto', label: 'Contacto' },
 ];
 const year = new Date().getFullYear();
+const siteTitle = 'Anthony Sánchez | Analista QA · Bases de Datos · Desarrollo de Software';
 
 // Comandos que se escriben solos en la terminal de Contacto.
 const terminalLines = [
@@ -37,7 +38,7 @@ const [versioning, ai] = tools;
 const techCards = [frontend, databases, backend, ai, versioning].filter(Boolean);
 ---
 
-<Base title={`${profile.name} — Desarrollador web full stack`} description={profile.headline}>
+<Base title={siteTitle} description={siteTitle}>
   <Nav links={nav} />
   <Hero />
 

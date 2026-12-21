@@ -20,7 +20,7 @@ const thumbs = images.slice(1, MAX_THUMBS + 1);
 const hidden = images.length - 1 - thumbs.length;
 ---
 
-<article class:list={['card project', { wide }]} style={`--role:${roleColor}`} data-gallery>
+<article class:list={['card project', { wide, 'no-gallery': !cover }]} style={`--role:${roleColor}`} data-gallery>
   {
     cover ? (
       <div class="gallery">
@@ -61,9 +61,7 @@ const hidden = images.length - 1 - thumbs.length;
           </div>
         )}
       </div>
-    ) : (
-      <div class="shot placeholder">Captura pendiente</div>
-    )
+    ) : null
   }
   <div class="info">
     <div class="meta">
@@ -222,8 +220,11 @@ const hidden = images.length - 1 - thumbs.length;
       gap: 32px;
       align-items: start;
     }
-    .project.wide > .gallery,
-    .project.wide > .placeholder {
+    /* Sin capturas: la información ocupa todo el ancho, con un largo de línea cómodo */
+    .project.wide.no-gallery {
+      grid-template-columns: minmax(0, 860px);
+    }
+    .project.wide > .gallery {
       position: sticky;
       top: 24px;
     }
@@ -356,15 +357,6 @@ const hidden = images.length - 1 - thumbs.length;
     object-position: top left;
     border: 1px solid var(--border);
     transition: border-color 0.15s;
-  }
-  .placeholder {
-    border: 1px dashed var(--border-strong);
-    background: var(--surface-2);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--faint);
-    font-size: 14px;
   }
   .meta {
     display: flex;

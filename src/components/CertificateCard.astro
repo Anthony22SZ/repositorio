@@ -18,10 +18,12 @@ const Tag = cert.url ? 'a' : 'div';
   {cert.image && <img class="thumb" src={withBase(cert.image)} alt={`Certificado: ${cert.title}`} loading="lazy" />}
   <h3>{cert.title}</h3>
   <p class="issuer">{cert.issuer}</p>
+  {(cert.date || cert.url) && (
   <div class="foot">
-    <p class="date mono">{cert.date}</p>
+    {cert.date && <p class="date mono">{cert.date}</p>}
     {cert.url && <span class="verify mono">Ver credencial →</span>}
   </div>
+  )}
 </Tag>
 
 <style>

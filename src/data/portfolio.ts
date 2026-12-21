@@ -26,19 +26,24 @@ export const extraStats = [
 ];
 
 // CV descargable: coloca el PDF en esta ruta dentro de /public.
-// Mientras el archivo no exista, el botón aparece como "CV próximamente".
+// Ruta del PDF dentro de public/. Si cambias el nombre del archivo, cámbialo aquí también.
 export const cv = {
-  file: '/cv/Anthony-Sanchez-CV.pdf',
+  file: '/cv/CV Anthony Sánchez – QA y Bases de Datos.pdf',
   initials: 'AS',
   role: 'Desarrollador web full stack',
 };
 
 // Aparecen como respuesta del comando "contacto --listar" en la terminal de Contacto.
+// URL completa de tu perfil de LinkedIn, p. ej. 'https://www.linkedin.com/in/tu-perfil'.
+// Mientras esté vacía, LinkedIn no aparece en la sección de contacto.
+const linkedinUrl = '';
+
 export const contact = [
-  { name: 'correo', label: '[TU CORREO]', href: 'mailto:[TU CORREO]' },
-  { name: 'github', label: 'github.com/[TU USUARIO]', href: 'https://github.com/[TU USUARIO]' },
-  { name: 'linkedin', label: 'linkedin.com/in/[TU PERFIL]', href: 'https://linkedin.com/in/[TU PERFIL]' },
-];
+  { name: 'correo', label: 'as-diaz22@hotmail.com', href: 'mailto:as-diaz22@hotmail.com' },
+  { name: 'github', label: 'github.com/asanchez2211', href: 'https://github.com/asanchez2211' },
+  { name: 'linkedin', label: linkedinUrl.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''), href: linkedinUrl },
+  { name: 'whatsapp', label: '+504 9507-4578', href: 'https://wa.me/50495074578' },
+].filter((c) => c.href);
 
 export type Tech = { name: string; icon: string; note?: string };
 export type TechGroup = { title: string; items: Tech[]; description?: string; highlight?: boolean };
@@ -63,7 +68,8 @@ export const stack: TechGroup[] = [
     items: [
       { name: 'MySQL', icon: 'mysql' },
       { name: 'SQL Server', icon: 'sqlserver' },
-      { name: 'Supabase', icon: 'supabase' },
+      { name: 'Supabase', icon: 'supabase', note: 'PostgreSQL' },
+      { name: 'Oracle PL/SQL', icon: 'database' },
     ],
   },
 ];
@@ -159,9 +165,10 @@ export const projects: Project[] = [
     period: '2024',
     rank: 'C',
     kind: 'qa',
-    role: 'QA, pruebas y control de calidad',
+    role: 'Analista QA',
     description:
-      'Pruebas funcionales del sistema de Ambassadors for Christ: detección y reporte de errores para asegurar su calidad antes de cada entrega. [DESCRIBE QUÉ HACE EL SISTEMA]',
+      'Participé como Analista QA en el sistema de gestión de Ambassadors for Christ. Realicé pruebas funcionales de los módulos de usuarios, citas y reportes; pruebas E2E básicas con Cypress y pruebas de carga básicas con JMeter. Reporté defectos de UI/UX, por ejemplo botones de exportación que permitían múltiples clics y exportaciones a PDF que salían vacías cuando el contenido aún no había cargado.',
+    tech: ['QA', 'Pruebas funcionales', 'Cypress', 'JMeter', 'UI/UX', 'Reporte de defectos'],
   },
   {
     title: 'Sistema de gestión académica de pregrado',
@@ -266,16 +273,17 @@ export const projects: Project[] = [
 export type Certificate = {
   title: string;
   issuer: string;
-  date: string; // p. ej. '2025' o 'Mar 2025'
+  date?: string; // p. ej. '2025' o 'Mar 2025'
   /** Enlace de verificación o ruta a un archivo en /public/certificates */
   url?: string;
   image?: string;
 };
 
-// Reemplaza estos ejemplos con tus certificados reales.
+// Para agregar la imagen del certificado, colócala en /public/certificates y usa `image`.
 export const certificates: Certificate[] = [
-  { title: '[NOMBRE DEL CERTIFICADO]', issuer: '[INSTITUCIÓN]', date: '[AÑO]' },
-  { title: '[NOMBRE DEL CERTIFICADO]', issuer: '[INSTITUCIÓN]', date: '[AÑO]' },
+  { title: 'Microsoft Office Specialist (MOS): Excel Associate 2019', issuer: 'Microsoft / Certiport' },
+  { title: 'CCNA: Introducción a las Redes', issuer: 'Cisco Networking Academy' },
+  { title: 'CCNA: Comunicación y Enrutamiento', issuer: 'Cisco Networking Academy' },
 ];
 
 export const stats = [
