@@ -1,6 +1,6 @@
 ---
 import ProjectCard from './ProjectCard.astro';
-import { projectKinds, missionRanks, type Project } from '../data/portfolio';
+import { missionRanks, type Project } from '../data/portfolio';
 
 interface Props {
   projects: Project[];
@@ -13,11 +13,9 @@ const INTERVAL = 10000;
 ---
 
 <div class="timeline" data-reveal data-timeline data-initial={initial} style={`--dur:${INTERVAL}ms`}>
-  <div class="track-wrap">
-    <ol class="track" role="tablist" aria-label="Proyectos en orden cronológico">
+  <ol class="track" role="tablist" aria-label="Proyectos en orden cronológico">
       {
         projects.map((p, i) => {
-          const kind = projectKinds[p.kind];
           const rank = missionRanks[p.rank];
           return (
             <li class="step" role="presentation">
@@ -30,13 +28,12 @@ const INTERVAL = 10000;
                 aria-selected={i === initial ? 'true' : 'false'}
                 tabindex={i === initial ? 0 : -1}
                 data-index={i}
-                style={`--kind:${kind.fg};--rank:${rank.color}`}
-                aria-label={`${p.short}, ${p.period ?? ''}, misión ${rank.label.toLowerCase()}`}
+                style={`--rank:${rank.color}`}
+                aria-label={`${p.short}, ${p.period ?? ''}, ${rank.label.toLowerCase()}`}
               >
                 <span class="dot mono" aria-hidden="true">{p.rank}</span>
                 <span class="when mono">{p.period ?? String(i + 1).padStart(2, '0')}</span>
                 <span class="name">{p.short}</span>
-                <span class="tag">{kind.label}</span>
                 <span class="progress" aria-hidden="true"><span class="bar" /></span>
               </button>
             </li>
@@ -44,11 +41,9 @@ const INTERVAL = 10000;
         })
       }
     </ol>
-  </div>
 
   <div class="controls">
     <button type="button" class="ctrl" data-step="-1" aria-label="Proyecto anterior">← Anterior</button>
-    <span class="pos mono" data-pos aria-live="off"></span>
     <button type="button" class="ctrl" data-step="1" aria-label="Proyecto siguiente">Siguiente →</button>
   </div>
 
@@ -63,7 +58,7 @@ const INTERVAL = 10000;
         data-panel={i}
         hidden={i !== initial}
       >
-        <ProjectCard project={p} number={i + 1} wide />
+        <ProjectCard project={p} wide />
       </div>
     ))
   }
@@ -76,10 +71,8 @@ const INTERVAL = 10000;
     const panels = [...root.querySelectorAll<HTMLElement>('[data-panel]')];
     const bars = tabs.map((t) => t.querySelector<HTMLElement>('.bar')!);
     const box = root.querySelector<HTMLElement>('[data-panels]')!;
-    const pos = root.querySelector<HTMLElement>('[data-pos]')!;
     const prev = root.querySelector<HTMLButtonElement>('[data-step="-1"]')!;
     const next = root.querySelector<HTMLButtonElement>('[data-step="1"]')!;
-    const wrap = root.querySelector<HTMLElement>('.track-wrap')!;
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let current = Number(root.dataset.initial ?? 0);
 
@@ -158,14 +151,6 @@ const INTERVAL = 10000;
       }, DURATION + 50);
     };
 
-    const centerTab = (smooth: boolean) => {
-      // Desplaza solo la línea de tiempo, nunca la página.
-      const t = tabs[current].getBoundingClientRect();
-      const w = wrap.getBoundingClientRect();
-      const left = wrap.scrollLeft + (t.left - w.left) - (w.width - t.width) / 2;
-      wrap.scrollTo({ left, behavior: smooth ? 'smooth' : 'auto' });
-    };
-
     const select = (i: number, focus = false, animate = true) => {
       const from = current;
       current = Math.max(0, Math.min(tabs.length - 1, i));
@@ -176,11 +161,9 @@ const INTERVAL = 10000;
         t.classList.toggle('past', k < current);
       });
       swapPanels(from, current, animate && !reduceMotion);
-      pos.textContent = `${current + 1} de ${tabs.length}`;
       prev.disabled = current === 0;
       next.disabled = current === tabs.length - 1;
       restartBar();
-      centerTab(animate && !reduceMotion);
       if (focus) tabs[current].focus({ preventScroll: true });
     };
 
@@ -230,7 +213,6 @@ const INTERVAL = 10000;
 
     pause('offscreen'); // arranca cuando la sección entra en pantalla
     select(current, false, false);
-    window.addEventListener('resize', () => centerTab(false));
   });
 </script>
 
@@ -240,19 +222,14 @@ const INTERVAL = 10000;
     flex-direction: column;
     gap: 20px;
   }
-  .track-wrap {
-    overflow-x: auto;
-    scrollbar-width: thin;
-    padding-bottom: 4px;
-  }
   .track {
     list-style: none;
     margin: 0;
     padding: 0;
     display: grid;
     grid-auto-flow: column;
-    grid-auto-columns: minmax(160px, 1fr);
-    min-width: 100%;
+    /* Todas las misiones caben en el ancho disponible, sin desplazamiento lateral. */
+    grid-auto-columns: minmax(0, 1fr);
   }
   .step {
     position: relative;
@@ -342,9 +319,40 @@ const INTERVAL = 10000;
     font-size: 16px;
     line-height: 1.25;
   }
-  .tag {
-    font-size: 12px;
-    color: var(--kind);
+  /* Pantallas medianas: nombres más pequeños para que quepan seis columnas. */
+  @media (max-width: 1100px) {
+    .node {
+      padding: 10px 4px 12px;
+    }
+    .name {
+      font-size: 14px;
+    }
+  }
+  /* Móvil: solo sello y año; el nombre del proyecto está en la tarjeta de abajo. */
+  @media (max-width: 640px) {
+    .node {
+      gap: 2px;
+      padding: 10px 0 10px;
+      border-radius: 10px;
+    }
+    .step::before {
+      top: 24px;
+    }
+    .name {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    .when {
+      font-size: 11px;
+    }
+    .progress {
+      width: 70%;
+      margin-top: 6px;
+    }
   }
   .progress {
     width: 60%;
@@ -401,10 +409,6 @@ const INTERVAL = 10000;
   .ctrl:disabled {
     opacity: 0.35;
     cursor: default;
-  }
-  .pos {
-    font-size: 13px;
-    color: var(--faint);
   }
 
   /* Transición entre proyectos: los dos paneles comparten la misma celda

@@ -58,6 +58,13 @@ const { id, index, kicker, title, intro } = Astro.props;
   }
   .aside {
     flex-shrink: 0;
+    max-width: 100%;
+  }
+  /* Móvil: el contenido lateral ocupa todo el ancho, debajo del título */
+  @media (max-width: 640px) {
+    .aside {
+      flex: 1 1 100%;
+    }
   }
   .head {
     display: flex;

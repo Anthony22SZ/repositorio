@@ -10,10 +10,7 @@ import { missionRanks } from '../data/portfolio';
       Object.entries(missionRanks).map(([letter, r]) => (
         <li style={`--rank:${r.color}`}>
           <span class="seal mono" aria-hidden="true">{letter}</span>
-          <span class="text">
-            <span class="name">{r.label}</span>
-            <span class="meaning">{r.meaning}</span>
-          </span>
+          <span class="meaning">{r.meaning}</span>
         </li>
       ))
     }
@@ -63,18 +60,33 @@ import { missionRanks } from '../data/portfolio';
     border: 1.5px solid var(--rank);
     background: color-mix(in srgb, var(--rank) 14%, transparent);
   }
-  .text {
-    display: flex;
-    flex-direction: column;
-    line-height: 1.25;
-  }
-  .name {
-    font-size: 14px;
-    font-weight: 500;
-    color: var(--rank);
-  }
   .meaning {
-    font-size: 13px;
-    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.3;
+    color: var(--text-2);
+  }
+  /* Móvil: dos columnas para que la leyenda ocupe poco alto */
+  @media (max-width: 640px) {
+    .legend {
+      min-width: 0;
+      padding: 14px 16px;
+    }
+    ul {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px 14px;
+    }
+    li {
+      gap: 8px;
+      min-width: 0;
+    }
+    .seal {
+      width: 24px;
+      height: 24px;
+      font-size: 12px;
+    }
+    .meaning {
+      font-size: 12.5px;
+    }
   }
 </style>
